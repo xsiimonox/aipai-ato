@@ -12,7 +12,7 @@ async function update() {
     const response = await fetch('/api/status', {cache:'no-store'});
     if (!response.ok) throw new Error('Status nicht verfügbar');
     const result = await response.json();
-    view.model = globalThis.atoStateModel(result.data || {}, result.available === true,
+    view.model = (result.mode === "local" ? globalThis.atoLocalModel : globalThis.atoStateModel)(result.data || {}, result.available === true,
       result.age_seconds == null ? '' : `Empfangen vor ${result.age_seconds} s`);
   } catch {
     view.model = {status:'Bridge nicht erreichbar', note:'Keine aktuellen Gerätedaten.'};
@@ -72,7 +72,7 @@ class AtoView extends HTMLElement {
       root.querySelector('.setup-link').href = integrationPath;
       root.querySelector('.setup-help').textContent = 'Unter Geräte & Dienste beim vorhandenen AiPai-ATO-Eintrag das Menü öffnen und „Neu konfigurieren“ wählen. Deine ATO-Seriennummer und der Gerätezugang werden einmalig benötigt; danach kommen die Werte automatisch.';
     }
-    const keys = model.setup ? [] : model.legacy ? [['pump','Vorhandener Pumpensensor'],['liquid','Vorhandener Flüssigkeitssensor'],['temperature','Vorhandener Temperatursensor']] : metrics;
+    const keys = model.setup ? [] : model.local ? [['local_status','Lokale Erreichbarkeit'],['model_name','Modell'],['address','Netzwerkadresse']] : model.legacy ? [['pump','Vorhandener Pumpensensor'],['liquid','Vorhandener Flüssigkeitssensor'],['temperature','Vorhandener Temperatursensor']] : metrics;
     for (const [key,label] of keys) {
       const item=model[key] || {};
       const card=document.createElement('article'); card.dataset.metric=key;
@@ -116,6 +116,14 @@ globalThis.atoStateModel=(data={},available=false,ageText='')=>{
     history:available?data.history:{},currentMonth:data.device_clock?'m'+Number(data.device_clock.slice(5,7)):null};
 };
 
+globalThis.atoLocalModel=(data={},available=false,updated='')=>({
+  name:'AiPai ATO',local:true,status:available?'Im Netzwerk erkannt':'Lokal nicht erreichbar',updated,
+  local_status:{value:available?'Erreichbar':'—',detail:'Identität direkt aus der ATO gelesen'},
+  model_name:{value:data.identity?.model||'—',detail:'Vom Gerät gemeldet'},
+  address:{value:data.identity?.host||'—',detail:'Zuletzt bestätigte lokale Adresse'},
+  note:'Kein AiPai-Konto und keine Internetverbindung für diese Erkennung erforderlich. Temperatur und Nachfüllzähler sind über den belegten LAN-Pfad noch nicht verfügbar. Ein erkanntes Gerät bedeutet hier keine ausgelesenen Messwerte.',
+});
+
 class AipaiAtoPanel extends HTMLElement {
   constructor(){super();this.attachShadow({mode:'open'});}
   connectedCallback(){this._timer=setInterval(()=>{if(this._hass)this.render(this._hass);},10000);}
@@ -127,6 +135,11 @@ class AipaiAtoPanel extends HTMLElement {
     const entries=Object.values(hass.states).filter(state=>state.attributes.ato_project==='aipai_ato');
     const append=(model,id)=>{const view=document.createElement('ato-view');aquariumTheme(view,hass);view.dataset.entry=id;view._month=previous.get(id);if(typeof hass.themes?.darkMode==='boolean')view.setAttribute('data-theme',hass.themes.darkMode?'dark':'light');view.model=model;this.shadowRoot.append(view);};
     for(const entry of entries){
+      if(entry.attributes.ato_connection==='local'){
+        const data=entry.attributes.ato_data||{},age=Date.now()-Date.parse(data.received_at);
+        const available=hass.connected!==false&&entry.attributes.ato_available===true&&age>=0&&age<120000;
+        append({...globalThis.atoLocalModel(data,available),name:entry.attributes.ato_name},entry.entity_id);continue;
+      }
       if(entry.attributes.ato_connection==='cloud'){
         const data=entry.attributes.ato_data||{},age=Date.now()-Date.parse(data.received_at);
         const available=hass.connected!==false&&entry.attributes.ato_available===true&&age>=0&&age<120000;

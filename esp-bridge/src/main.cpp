@@ -2,6 +2,8 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WebServer.h>
+#include <HTTPClient.h>
+#include "local_identity.h"
 #include <WiFiManager.h>
 #include <WebSocketsClient.h>
 #include <ArduinoJson.h>
@@ -17,6 +19,8 @@ WebSocketsClient socketClient;
 Preferences settings;
 String serialNumber, brokerHost, brokerUser, brokerPassword;
 uint16_t brokerPort = 8083;
+String localHost;
+bool localMode = false;
 bool subscribed = false, pending = false, received = false;
 uint32_t requestedAt = 0, receivedAt = 0, lastPing = 0;
 int requestMonth = 1;
@@ -120,6 +124,31 @@ bool numericSerial(const String& value) {
   for (size_t i = 0; i < value.length(); ++i) if (value[i] < '0' || value[i] > '9') return false;
   return true;
 }
+bool validLocalHost(const String& host) {
+  IPAddress ip;
+  return ip.fromString(host) && (ip[0]==10 || (ip[0]==172 && ip[1]>=16 && ip[1]<=31) || (ip[0]==192 && ip[1]==168));
+}
+void readLocalIdentity() {
+  requestedAt=millis(); received=false;
+  if (!validLocalHost(localHost)) return;
+  HTTPClient http;
+  http.setConnectTimeout(1500); http.setTimeout(1500);
+  http.setFollowRedirects(HTTPC_DISABLE_FOLLOW_REDIRECTS);
+  if (!http.begin("http://"+localHost+"/?sta=getip&callback=1")) return;
+  const int status=http.GET();
+  if (status!=200 || http.getSize()<0 || http.getSize()>1024) { http.end(); return; }
+  const int expectedLength=http.getSize();char buffer[1025];
+  const size_t length=http.getStream().readBytes(buffer,expectedLength);http.end();
+  if(length!=size_t(expectedLength))return;buffer[length]=0;String raw(buffer);
+  AtoIdentity identity;
+  if(!parseAtoIdentity(raw.c_str(),localHost.c_str(),serialNumber.c_str(),identity))return;
+  state.clear();state["local_status"]="Erkannt";
+  state["identity"]["host"]=identity.host;state["identity"]["serial"]=identity.serial;state["identity"]["model"]=identity.model;
+  if(serialNumber.isEmpty()){
+    serialNumber=identity.serial.c_str();settings.begin("ato",false);settings.putString("serial",serialNumber);settings.end();
+  }
+  received=true;receivedAt=millis();
+}
 void setup() {
   Serial.begin(115200); WiFi.mode(WIFI_STA);
   settings.begin("ato", false);
@@ -127,14 +156,18 @@ void setup() {
   brokerHost = settings.getString("host", "mqtt.doseen.com");
   brokerUser = settings.getString("user", ""); brokerPassword = settings.getString("pass", "");
   brokerPort = settings.getUShort("port", 8083);
+  localMode=settings.getString("mode",brokerPassword.isEmpty()?"local":"cloud")=="local";
+  localHost=settings.getString("ato_host","");
   String portText(brokerPort);
+  WiFiManagerParameter modeField("mode", "Verbindung: local oder cloud", localMode?"local":"cloud", 5);
+  WiFiManagerParameter localField("ato_host", "ATO-IP (lokale Identitaet, keine Messwerte)",localHost.c_str(),15);
   WiFiManagerParameter serialField("serial", "ATO-Seriennummer", serialNumber.c_str(), 32);
   WiFiManagerParameter hostField("host", "MQTT-Host", brokerHost.c_str(), 128);
   WiFiManagerParameter portField("port", "MQTT-WebSocket-Port", portText.c_str(), 5);
   WiFiManagerParameter userField("user", "MQTT-Benutzer", brokerUser.c_str(), 64);
   WiFiManagerParameter passField("pass", "MQTT-Passwort (leer: behalten)", "", 128, "type=\"password\"");
   WiFiManager manager;
-  for (auto field : {&serialField, &hostField, &portField, &userField, &passField}) manager.addParameter(field);
+  for (auto field : {&modeField,&localField,&serialField, &hostField, &portField, &userField, &passField}) manager.addParameter(field);
   bool saved = false;
   manager.setSaveParamsCallback([&saved]() { saved = true; });
   manager.setConfigPortalTimeout(180);
@@ -145,10 +178,12 @@ void setup() {
   Serial.println("Innerhalb von 3 Sekunden 'setup' senden, um die Einrichtung zu öffnen.");
   uint32_t start = millis(); String command;
   while (millis() - start < 3000) { while (Serial.available()) command += char(Serial.read()); delay(10); }
-  const bool needsSetup = !numericSerial(serialNumber) || brokerUser.isEmpty() || brokerPassword.isEmpty() || command.indexOf("setup") >= 0;
+  const bool needsSetup = (localMode ? !validLocalHost(localHost) : (!numericSerial(serialNumber) || brokerUser.isEmpty() || brokerPassword.isEmpty())) || command.indexOf("setup") >= 0;
   bool connected = needsSetup ? manager.startConfigPortal("ATO-Bridge", portalPassword) : manager.autoConnect("ATO-Bridge", portalPassword);
   if (!connected) { ESP.restart(); return; }
   if (saved) {
+    localMode=String(modeField.getValue())=="local";localHost=localField.getValue();localHost.trim();
+    settings.putString("mode",localMode?"local":"cloud");settings.putString("ato_host",localHost);
     serialNumber = serialField.getValue(); serialNumber.trim(); brokerHost = hostField.getValue();
     brokerUser = userField.getValue(); String newPassword = passField.getValue();
     if (!newPassword.isEmpty()) brokerPassword = newPassword;
@@ -158,12 +193,13 @@ void setup() {
     settings.putString("user", brokerUser); settings.putString("pass", brokerPassword); settings.putUShort("port", brokerPort);
   }
   settings.end();
-  configTime(0, 0, "pool.ntp.org"); // Nur Bridge-Uhr, niemals ATO-Uhr.
+  if(!localMode) configTime(0, 0, "pool.ntp.org"); // Nur Bridge-Uhr, niemals ATO-Uhr.
   server.on("/", HTTP_GET, []() { server.send_P(200, "text/html; charset=utf-8", ATO_HTML); });
   server.on("/ato.js", HTTP_GET, []() { server.send_P(200, "text/javascript; charset=utf-8", ATO_JS); });
   server.on("/api/status", HTTP_GET, []() {
     JsonDocument result;
-    const bool available = subscribed && received && millis() - receivedAt < 120000;
+    const bool available = (localMode || subscribed) && received && millis() - receivedAt < 120000;
+    result["mode"]=localMode?"local":"cloud";
     result["available"] = available;
     if (received) result["age_seconds"] = (millis() - receivedAt) / 1000;
     if (available) result["data"].set(state.as<JsonVariantConst>());
@@ -173,13 +209,16 @@ void setup() {
   });
   server.onNotFound([]() { server.send(404, "text/plain", "Nicht gefunden"); });
   server.begin(); Serial.print("Webinterface: http://"); Serial.println(WiFi.localIP());
-  if (numericSerial(serialNumber) && !brokerHost.isEmpty() && !brokerUser.isEmpty() && !brokerPassword.isEmpty()) {
+  requestedAt=millis()-60001;
+  if (!localMode && numericSerial(serialNumber) && !brokerHost.isEmpty() && !brokerUser.isEmpty() && !brokerPassword.isEmpty()) {
     socketClient.onEvent(socketEvent); socketClient.setReconnectInterval(5000);
     socketClient.begin(brokerHost.c_str(), brokerPort, "/mqtt", "mqtt");
   }
 }
 void loop() {
-  server.handleClient(); socketClient.loop();
+  server.handleClient();
+  if(localMode){if(millis()-requestedAt>60000)readLocalIdentity();return;}
+  socketClient.loop();
   if (subscribed && millis() - lastPing > 15000) { sendPacket(0xc0, {}); lastPing = millis(); }
   if (pending && millis() - requestedAt > 15000) { pending = false; received = false; }
   if (subscribed && !pending && millis() - requestedAt > 60000) readLog();

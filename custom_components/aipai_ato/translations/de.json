@@ -2,14 +2,6 @@
   "title": "AiPai ATO",
   "config": {
     "step": {
-      "user": {
-        "title": "Deine ATO verbinden",
-        "description": "Verbinde die Nachfüllanlage einmalig. Danach erscheinen ihre Werte automatisch. Deine IP allein liefert bei diesem Gerät keine Messwerte.",
-        "menu_options": {
-          "import_file": "Verbindungsdatei laden (einfachster Weg)",
-          "connect": "Seriennummer und Zugang selbst eingeben"
-        }
-      },
       "import_file": {
         "title": "ATO-Verbindungsdatei laden",
         "description": "Wähle deine private JSON-Verbindungsdatei aus. Sie enthält Seriennummer und AiPai-Zugang und wird nur an dein Home Assistant übertragen. Nach einer echten Geräteantwort werden die Sensoren automatisch angelegt. Das ist keine Diagnose- oder Firmwaredatei.",
@@ -27,6 +19,36 @@
           "username": "AiPai-Gerätezugang: Benutzername",
           "password": "AiPai-Gerätezugang: Passwort"
         }
+      },
+      "lan": {
+        "title": "ATO im Netzwerk gefunden",
+        "description": "Ohne AiPai-Konto erkannt. Wichtig: Bei W01 ist bisher nur die lokale Identität belegt. Temperatur und Nachfüllzähler werden über diesen Weg noch nicht geliefert. Das ausgewählte Gerät wird als lokal erreichbar angelegt, ohne Cloud-Anmeldung.",
+        "data": {
+          "serial": "Gefundene Nachfüllanlage"
+        }
+      },
+      "lan_empty": {
+        "title": "Keine W01 im HA-Netzwerk gefunden",
+        "description": "Die Suche erfolgt nur in den tatsächlich aktiven IPv4-Netzen von HA. In getrennten VLANs oder großen Netzen die bekannte Geräte-IP eingeben. Es werden keine Kontodaten angefordert.",
+        "menu_options": {
+          "local_host": "Lokale IP direkt prüfen",
+          "cloud_options": "Optional: bisherigen Cloud-Zugriff einrichten"
+        }
+      },
+      "local_host": {
+        "title": "ATO lokal identifizieren",
+        "description": "Nur die lokale IP eingeben, kein Konto und kein Passwort. Modell und Seriennummer werden aus dem Gerät gelesen. Temperatur und Zähler sind damit noch nicht lokal verfügbar.",
+        "data": {
+          "host": "Lokale ATO-IP"
+        }
+      },
+      "cloud_options": {
+        "title": "Optionaler Cloud-Zugriff",
+        "description": "Dieser separate Weg benötigt den Gerätezugang und Internet. Er wird nicht für die lokale Erkennung benötigt.",
+        "menu_options": {
+          "import_file": "Verbindungsdatei laden (einfachster Weg)",
+          "connect": "Seriennummer und Zugang selbst eingeben"
+        }
       }
     },
     "error": {
@@ -34,7 +56,8 @@
       "missing_access": "Der AiPai-Gerätezugang fehlt. Alternativ deine private Verbindungsdatei laden.",
       "cannot_connect": "Keine aktuelle Antwort deiner ATO erhalten. Seriennummer, Gerätezugang und Internetverbindung prüfen.",
       "cannot_connect_file": "Keine aktuelle ATO-Antwort erhalten. Bitte Verbindung und Gerätezuordnung prüfen und die Datei bei einem neuen Versuch erneut auswählen.",
-      "invalid_file": "Keine gültige AiPai-Verbindungsdatei. Erwartet wird eine kleine JSON-Datei mit Seriennummer und Gerätezugang für den bekannten AiPai-Dienst."
+      "invalid_file": "Keine gültige AiPai-Verbindungsdatei. Erwartet wird eine kleine JSON-Datei mit Seriennummer und Gerätezugang für den bekannten AiPai-Dienst.",
+      "cannot_connect_local": "Keine passende W01-Identitätsantwort erhalten. IP, HA-Netz und Geräteerreichbarkeit prüfen. Es wurden keine Einstellungen geändert."
     },
     "abort": {
       "already_configured": "Diese Seriennummer ist bereits verbunden. Öffne den vorhandenen ATO-Eintrag.",

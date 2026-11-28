@@ -6,13 +6,16 @@ from . import panel
 from .const import DOMAIN
 from .client import AtoClient
 from .coordinator import AtoCoordinator
+from .local import LocalAtoClient
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 
 async def async_setup_entry(hass, entry):
     entries = hass.data.setdefault(DOMAIN, {})
     coordinator = None
-    if entry.data.get("connection") == "cloud":
-        client = AtoClient(entry.data, hass.config.time_zone)
+    if entry.data.get("connection") in {"cloud", "local"}:
+        client = (LocalAtoClient(async_get_clientsession(hass), entry.data['host'], entry.data['serial'])
+                  if entry.data['connection'] == 'local' else AtoClient(entry.data, hass.config.time_zone))
         coordinator = AtoCoordinator(hass, client, entry)
         try:
             await coordinator.async_config_entry_first_refresh()

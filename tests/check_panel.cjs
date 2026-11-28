@@ -42,6 +42,14 @@ const fs=require('node:fs');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Überlauf bei ${width}`);
    assert.equal(await page.locator('ato-view').getAttribute('data-theme'),darkMode?'dark':'light');
   }
+  await page.evaluate(()=>{
+   window.localMock={states:{'sensor.local':{entity_id:'sensor.local',attributes:{ato_project:'aipai_ato',ato_connection:'local',ato_available:true,ato_name:'Simulation · W01',ato_data:{local_status:'Erkannt',identity:{host:'10.0.0.7',model:'W01'},received_at:new Date().toISOString()}}}}};
+   document.querySelector('aipai-ato-panel').hass=window.localMock;
+  });
+  assert.equal(await page.locator('.status').textContent(),'Im Netzwerk erkannt');
+  assert.equal(await page.locator('[data-metric=temperature]').count(),0);
+  assert.match(await page.locator('.note').textContent(),/noch nicht verfügbar/);
+  await page.evaluate(()=>{document.querySelector('aipai-ato-panel').hass=window.mock;});
   if(process.env.ATO_PREVIEWS){
    fs.mkdirSync(process.env.ATO_PREVIEWS,{recursive:true});
    await page.screenshot({path:path.join(process.env.ATO_PREVIEWS,'desktop-dark.png'),fullPage:true});

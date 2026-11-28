@@ -77,11 +77,24 @@ class FlowTests(unittest.IsolatedAsyncioTestCase):
         self.client=types.SimpleNamespace(read=AsyncMock(return_value={}),close=AsyncMock())
         self.client_patch=patch.object(flow_module,'AtoClient',return_value=self.client)
         self.client_patch.start();self.addCleanup(self.client_patch.stop)
+        self.scan_patch=patch.object(flow_module,'scan',AsyncMock(return_value=[]))
+        self.scan_patch.start();self.addCleanup(self.scan_patch.stop)
 
     async def test_start_offers_real_connections_only(self):
         result=await self.flow.async_step_user()
-        self.assertEqual(result['menu_options'],['import_file','connect'])
+        self.assertEqual(result['step_id'],'lan_empty')
+        self.assertEqual(result['menu_options'],['local_host','cloud_options'])
         self.assertNotIn('entities',result['menu_options'])
+
+    async def test_lan_found_needs_no_credentials(self):
+        self.flow._found={'1234567':dict(host='10.0.0.7',serial='1234567',model='W01')}
+        module=types.SimpleNamespace(async_get_clientsession=lambda hass:object())
+        with patch.dict(sys.modules,{'homeassistant.helpers.aiohttp_client':module}), patch.object(flow_module,'LocalAtoClient',return_value=self.client):
+            result=await self.flow.async_step_lan({'serial':'1234567'})
+        self.assertEqual(result['data']['connection'],'local')
+        self.assertNotIn('username',result['data'])
+        self.assertNotIn('password',result['data'])
+        self.client.read.assert_awaited_once()
 
     async def test_manual_waits_for_device(self):
         result=await self.flow.async_step_connect(fixture())

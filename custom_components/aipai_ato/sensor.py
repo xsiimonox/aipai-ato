@@ -11,6 +11,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = hass.data[DOMAIN][entry.entry_id]
     if coordinator is None:
         async_add_entities([AtoStatus(entry)])
+    elif entry.data.get('connection') == 'local':
+        async_add_entities([AtoReading(coordinator, entry, 'local_status', 'Lokale Erreichbarkeit', None)])
     else:
         async_add_entities([AtoReading(coordinator, entry, key, name, unit) for key, name, unit in (
             ("temperature", "Temperaturwert", None),
@@ -48,11 +50,11 @@ class AtoReading(CoordinatorEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self):
-        if self.key != "operation":
+        if self.key not in {"operation", "local_status"}:
             return {"received_at": self.coordinator.data.get("received_at")}
         return {
             "ato_project": DOMAIN, "ato_name": self.entry.title,
-            "ato_connection": "cloud", "ato_data": self.coordinator.data,
+            "ato_connection": self.entry.data.get("connection", "cloud"), "ato_data": self.coordinator.data,
             "ato_available": self.coordinator.last_update_success,
             "actions_verified": False,
         }

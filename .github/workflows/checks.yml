@@ -36,5 +36,8 @@ jobs:
         env:
           ATO_NATIVE_DECODER: /tmp/ato-native-decoder
       - run: python tests/test_setup.py
+      - run: python tests/test_local.py
+        env:
+          ATO_NATIVE_DECODER: /tmp/ato-native-decoder
       - run: npm test
       - run: python tools/package_release.py --source-only

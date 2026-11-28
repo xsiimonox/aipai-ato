@@ -1,5 +1,13 @@
 # Änderungen AiPai ATO
 
+## 0.5.0 – 28. November 2026
+
+- Echte kontofreie W01-Erkennung über `sta=getip` ergänzt und am Gerät anhand der erwarteten Seriennummer bestätigt.
+- HA sucht beim Einrichten im aktiven LAN; direkte IP-Prüfung als Alternative. Keine Seriennummer oder Zugangsdaten für diesen Weg erforderlich.
+- Lokaler Eintrag und gemeinsame Anzeige unterscheiden bestätigte Identität/Erreichbarkeit ausdrücklich von weiterhin nicht belegten lokalen Messwerten.
+- ESP-Bridge unterstützt alternativ den identischen lokalen Lesepfad per IP, ohne Broker und NTP. Vorhandene Cloud-Einrichtung bleibt unverändert.
+- Lokale Erkennung schaltet weder Pumpenfunktionen noch eine vermeintliche lokale Temperatur-/Zähler-API frei.
+
 ## 0.4.0 – 28. November 2026
 
 - Gemeinsame Aquarium-Designsprache 0.2.0 für Home Assistant und die separate ESP32-Bridge.

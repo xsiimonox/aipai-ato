@@ -15,7 +15,7 @@ async function update() {
     const response = await fetch('/api/status', {cache:'no-store'});
     if (!response.ok) throw new Error('Status nicht verfügbar');
     const result = await response.json();
-    view.model = globalThis.atoStateModel(result.data || {}, result.available === true,
+    view.model = (result.mode === "local" ? globalThis.atoLocalModel : globalThis.atoStateModel)(result.data || {}, result.available === true,
       result.age_seconds == null ? '' : `Empfangen vor ${result.age_seconds} s`);
   } catch {
     view.model = {status:'Bridge nicht erreichbar', note:'Keine aktuellen Gerätedaten.'};

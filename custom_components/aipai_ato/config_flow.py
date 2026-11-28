@@ -1,5 +1,6 @@
 """ATO verbinden; bestehende reine Anzeigeeinträge können umgestellt werden."""
 import json
+import aiohttp
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.components.file_upload import process_uploaded_file
@@ -8,13 +9,14 @@ from homeassistant.helpers import selector
 from .client import AtoClient
 from .connection import normalize_connection
 from .const import DOMAIN
+from .local import LocalAtoClient, scan
 
 
 class AtoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     async def async_step_user(self, user_input=None):
-        return self.async_show_menu(step_id='user', menu_options=['import_file', 'connect'])
+        return await self.async_step_lan()
 
     async def async_step_reconfigure(self, user_input=None):
         return await self.async_step_user()
@@ -30,7 +32,11 @@ class AtoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason='already_configured')
         if entry and entry.unique_id and entry.unique_id != data['serial']:
             return self.async_abort(reason='wrong_device')
-        client = AtoClient(data, self.hass.config.time_zone)
+        if data['connection'] == 'local':
+            from homeassistant.helpers.aiohttp_client import async_get_clientsession
+            client = LocalAtoClient(async_get_clientsession(self.hass), data['host'], data['serial'])
+        else:
+            client = AtoClient(data, self.hass.config.time_zone)
         try:
             await client.read()
         finally:
@@ -41,6 +47,39 @@ class AtoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 reason='reconfigure_successful',
             )
         return self.async_create_entry(title=data['name'], data=data)
+
+    async def async_step_lan(self, user_input=None):
+        if not hasattr(self, '_found'):
+            try:
+                self._found = {item['serial']: item for item in await scan(self.hass)}
+            except (OSError, ValueError):
+                self._found = {}
+        if not self._found:
+            return self.async_show_menu(step_id='lan_empty', menu_options=['local_host', 'cloud_options'])
+        errors = {}
+        if user_input is not None and user_input.get('serial') in self._found:
+            identity = self._found[user_input['serial']]
+            try:
+                return await self._connect_device(dict(identity, connection='local', name='AiPai ATO'))
+            except (aiohttp.ClientError, TimeoutError, ConnectionError, OSError, ValueError):
+                errors['base'] = 'cannot_connect_local'
+        return self.async_show_form(step_id='lan', errors=errors, data_schema=vol.Schema({
+            vol.Required('serial'): vol.In({serial: f"W01 · {item['host']} · {serial}" for serial, item in self._found.items()}),
+        }))
+
+    async def async_step_cloud_options(self, user_input=None):
+        return self.async_show_menu(step_id='cloud_options', menu_options=['import_file', 'connect'])
+
+    async def async_step_local_host(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            from homeassistant.helpers.aiohttp_client import async_get_clientsession
+            try:
+                result = await LocalAtoClient(async_get_clientsession(self.hass), user_input['host']).read()
+                return await self._connect_device(dict(result['identity'], connection='local', name='AiPai ATO'))
+            except (aiohttp.ClientError, TimeoutError, ConnectionError, OSError, ValueError):
+                errors['base'] = 'cannot_connect_local'
+        return self.async_show_form(step_id='local_host', errors=errors, data_schema=vol.Schema({vol.Required('host'): str}))
 
     async def async_step_import_file(self, user_input=None):
         errors = {}
@@ -58,7 +97,7 @@ class AtoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 data['name'] = user_input.get('name', '').strip() or 'AiPai ATO'
                 try:
                     return await self._connect_device(data)
-                except (TimeoutError, ConnectionError, OSError, ValueError):
+                except (aiohttp.ClientError, TimeoutError, ConnectionError, OSError, ValueError):
                     errors['base'] = 'cannot_connect_file'
         entry = self._entry()
         return self.async_show_form(step_id='import_file', errors=errors, data_schema=vol.Schema({
@@ -81,7 +120,7 @@ class AtoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 data['name'] = data.get('name', '').strip() or 'AiPai ATO'
                 try:
                     return await self._connect_device(data)
-                except (TimeoutError, ConnectionError, OSError, ValueError):
+                except (aiohttp.ClientError, TimeoutError, ConnectionError, OSError, ValueError):
                     errors['base'] = 'cannot_connect'
         return self.async_show_form(step_id='connect', errors=errors, data_schema=vol.Schema({
             vol.Optional('name', default=entry.title if entry else 'AiPai ATO'): str,

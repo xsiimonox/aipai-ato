@@ -1,5 +1,6 @@
 """Lesender Abruf, keine automatische Uhrkorrektur oder Fehlerquittierung."""
 from datetime import timedelta
+import aiohttp
 
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
@@ -15,7 +16,7 @@ class AtoCoordinator(DataUpdateCoordinator):
     async def _async_update_data(self):
         try:
             state = await self.client.read()
-        except (TimeoutError, ConnectionError, OSError, ValueError) as exc:
+        except (aiohttp.ClientError, TimeoutError, ConnectionError, OSError, ValueError) as exc:
             raise UpdateFailed("ATO-Leseantwort nicht verfügbar") from exc
         state["received_at"] = dt_util.utcnow().isoformat()
         return state

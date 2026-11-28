@@ -17,7 +17,15 @@ Home-Assistant-Integration mit Seitenleistenansicht und separate ESP32-Bridge mi
 
 Ein separater Flüssigkeitsstatus und ein eindeutiger Pumpenlauf fehlen im belegten Antwortformat. Fehlende oder veraltete Werte bleiben unbekannt. Es gibt keine Pumpen-, Kalibrierungs-, Reset-, Update- oder Einstellbefehle.
 
-Die Verbindung läuft wie in der untersuchten App über den **Hersteller-MQTT-Broker und benötigt Internet**. Eine lokale HTTP-Sensor-API ist nicht belegt. Je Gerät zunächst HA oder ESP-Bridge als dauerhaften Leser einsetzen.
+Die **Messwertverbindung** läuft wie in der untersuchten App über den Hersteller-MQTT-Broker und benötigt Internet. Die neue lokale Identitätserkennung funktioniert dagegen ohne Konto und Internet. Eine lokale HTTP-Sensor-API ist nicht belegt. Je Gerät zunächst HA oder ESP-Bridge als dauerhaften Leser einsetzen.
+
+## Kontofreie LAN-Erkennung
+
+Neu in 0.5.0: Beim Hinzufügen von **AiPai ATO** sucht HA in seinen tatsächlich aktiven privaten IPv4-Netzen nach W01-Geräten. Alternativ lässt sich die lokale IP direkt prüfen. Der ausschließlich lesende Pfad `GET /?sta=getip&callback=1` liefert Adresse, Seriennummer und Modell. Nur eine bestätigte W01-Identität wird übernommen; Lampen und allgemeine `A+`-Antworten gelten nicht als ATO. Es sind weder AiPai-Konto noch Gerätezugang oder Verbindungsdatei erforderlich. VLAN-Grenzen, mehr als 256 Adressen große Netze oder fehlende HA-Adapterinformationen erfordern die direkte IP-Eingabe. Bei einer späteren IP-Änderung erneut über „Neu konfigurieren“ suchen.
+
+**Erkannt bedeutet hier noch nicht ausgelesene Messwerte.** Am realen Gerät wurden die passende Seriennummer und Modell W01 über diesen lokalen Weg bestätigt. Eine lokale Temperatur-/Zählerantwort ist weiterhin nicht belegt; diese Daten ruft die Hersteller-App für W01 über ihren MQTT-Broker ab. Der lokale Eintrag zeigt daher ausschließlich Erreichbarkeit, Modell und Adresse. Es werden keine Nullwerte, Pumpenläufe oder Flüssigkeitsstände erfunden und keine Cloud-Anfragen als LAN-Messung bezeichnet.
+
+Der bestehende Cloud-Zugriff bleibt ein ausdrücklich optionaler Einrichtungsweg, wenn keine lokale ATO gefunden wurde. Seine Fehlermeldung „Keine aktuelle Antwort“ ist keine Aussage über die lokale Erreichbarkeit. Ein persönliches AiPai-App-Konto wird auch dort nicht verwendet; der Gerätezugang zum Herstellerbroker ist davon getrennt. Die volle Messwertanzeige ohne Herstellerbroker ist mit dem bisher belegten Originalprotokoll noch nicht umgesetzt. Auch eine separate ESP-Bridge hebt diese Grenze nicht auf.
 
 ## Home Assistant
 
@@ -31,8 +39,8 @@ Die `hacs.json` im Repository-Stamm verwendet `content_in_root: false` und `zip_
 
 1. Das HA-ZIP aus den [Releases](https://github.com/xsiimonox/aipai-ato/releases) herunterladen.
 2. `custom_components/aipai_ato` in das HA-Konfigurationsverzeichnis unter `custom_components/` übernehmen und HA neu starten.
-3. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen → AiPai ATO** die Verbindung einrichten: **Verbindungsdatei laden** oder **Seriennummer und Zugang selbst eingeben**.
-4. Deine private JSON-Verbindungsdatei auswählen oder Seriennummer und AiPai-Gerätezugang eingeben. Der Herstellerdienst ist bereits eingestellt. Es handelt sich nicht um dein HA-Konto oder ein zusätzliches Aquariumgerät. Die Datei bleibt in deinem HA; sie wird nicht an dieses Projekt übertragen. Zugangsdaten sind bewusst nicht im öffentlichen Repository enthalten.
+3. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen → AiPai ATO** die LAN-Suche starten und eine gefundene W01 bestätigen. Falls nötig **Lokale IP direkt prüfen** auswählen.
+4. Für lokale Erkennung wird kein Zugang benötigt. Der optionale Cloud-Weg erlaubt weiterhin deine private JSON-Verbindungsdatei oder den AiPai-Gerätezugang. Der Herstellerdienst ist bereits eingestellt. Es handelt sich nicht um dein HA-Konto oder ein zusätzliches Aquariumgerät. Die Datei bleibt in deinem HA; sie wird nicht an dieses Projekt übertragen. Zugangsdaten sind bewusst nicht im öffentlichen Repository enthalten.
 5. Nach erfolgreicher Leseantwort die Seitenleiste **Nachfüllanlage** öffnen. Der registrierte Pfad `/aipai-ato` erfordert Administratorzugriff.
 
 HA erstellt acht Sensoren: Temperaturwert, Temperaturrohwert, Betriebsmodus, Betriebsfreigabe, Nachfülldauer, Geräteuhr sowie Nachfüllungen am Gerätetag und im Gerätemonat. Entity-IDs entstehen in der eigenen HA-Installation. Es ist keine zusätzliche HA-MQTT-Brokerinstallation nötig.
@@ -41,7 +49,7 @@ HA erstellt acht Sensoren: Temperaturwert, Temperaturrohwert, Betriebsmodus, Bet
 
 Wenn die bisherige Ansicht „HA-Zustände“ und „Nicht eingerichtet“ zeigt, wurde nur eine Anzeige für bereits vorhandene HA-Sensoren angelegt. Dieser Modus hat keine ATO-Verbindung und kann deshalb keine Werte erkennen. Er wird bei neuen Einträgen nicht mehr angeboten.
 
-Nach dem Update und HA-Neustart unter **Geräte & Dienste → AiPai ATO** beim vorhandenen Eintrag **Neu konfigurieren** wählen. Lade deine private Verbindungsdatei oder gib den Gerätezugang ein. Nach einer echten ATO-Antwort wird derselbe Eintrag umgestellt und neu geladen. Du musst ihn nicht löschen und keine Entity-IDs auswählen. Bereits zugeordnete alte Sensoransichten bleiben erhalten, bis du sie ausdrücklich umstellst.
+Nach dem Update und HA-Neustart unter **Geräte & Dienste → AiPai ATO** beim vorhandenen Eintrag **Neu konfigurieren** wählen. Jetzt beginnt die kontofreie LAN-Erkennung. Der Wechsel zu lokal entfernt den Cloud-Zugang aus diesem Eintrag und ersetzt die Messwertsensoren durch eine lokale Erreichbarkeitsanzeige; er stellt keine vollständige lokale Messwertanbindung her. Nach einer echten ATO-Antwort wird derselbe Eintrag umgestellt und neu geladen. Du musst ihn nicht löschen und keine Entity-IDs auswählen. Bereits zugeordnete alte Sensoransichten bleiben erhalten, bis du sie ausdrücklich umstellst.
 
 ### Private Verbindungsdatei
 
@@ -62,7 +70,7 @@ pio run -d esp-bridge
 
 PlatformIO lädt die in `esp-bridge/platformio.ini` festgelegten Build-Abhängigkeiten. Der Release enthält die Firmwarequellen. Die lokal erzeugte `firmware.bin` ist ein Anwendungsimage, kein vollständiges Erstflash-Abbild. Nach Prüfung des tatsächlichen Boards ist ein USB-Flash mit PlatformIO möglich, einschließlich Bootloader und Partitionstabelle. Vor Änderungen bestehende Firmware und Konfiguration sichern.
 
-Nach dem Flash öffnet sich bei fehlender Einrichtung der Zugangspunkt **ATO-Bridge**. Das zufällige Einmalpasswort steht am seriellen Monitor bei 115200 Baud. Im Captive Portal WLAN, eigene ATO-Seriennummer, MQTT-Host, WebSocket-Port und Brokerzugang eintragen. WLAN und Brokerzugang werden nur auf dem ESP gespeichert. Ein leeres MQTT-Passwortfeld bei erneuter Einrichtung behält das bisher gespeicherte Passwort.
+Nach dem Flash öffnet sich bei fehlender Einrichtung der Zugangspunkt **ATO-Bridge**. Das zufällige Einmalpasswort steht am seriellen Monitor bei 115200 Baud. Im Captive Portal WLAN und Verbindungsart `local` oder `cloud` wählen. Für `local` nur die ATO-IP angeben; Seriennummer und Modell werden direkt geprüft, eine bereits gespeicherte Seriennummer muss weiter übereinstimmen. Dieser Modus zeigt ausschließlich lokale Identität/Erreichbarkeit und verwendet weder MQTT noch NTP. Für `cloud` weiterhin ATO-Seriennummer und Brokerzugang eintragen. Bestehende eingerichtete Cloud-Bridges bleiben beim Update im Cloud-Modus. WLAN und Brokerzugang werden nur auf dem ESP gespeichert. Ein leeres MQTT-Passwortfeld bei erneuter Einrichtung behält das bisher gespeicherte Passwort.
 
 Die Webadresse erscheint seriell. Zum erneuten Einrichten innerhalb der ersten drei Sekunden nach Neustart `setup` senden. Nach 180 Sekunden ohne Einrichtung startet die Bridge neu. NTP stellt nur die Bridge-Uhr. Das Webinterface ist für das eigene LAN vorgesehen und besitzt ausschließlich lesende GET-Routen `/`, `/ato.js` und `/api/status`.
 
@@ -85,6 +93,7 @@ pio run -d esp-bridge
 c++ -std=c++17 -I esp-bridge/src -I esp-bridge/.pio/libdeps/esp32dev/ArduinoJson/src tests/decode_native.cpp -o /tmp/ato-native-decoder
 ATO_NATIVE_DECODER=/tmp/ato-native-decoder python3 tests/test_protocol.py
 python3 tests/test_setup.py
+python3 tests/test_local.py
 node tests/check_panel.cjs
 python3 tools/validate_release.py
 python3 tools/package_release.py --source-only
@@ -92,7 +101,7 @@ python3 tools/package_release.py --source-only
 
 Die CI verwendet ausschließlich synthetische Daten und blockiert im Browser Netzwerkzugriffe. Geprüft werden Client/Decoder, 22 gemeinsame Python-/C++-Decoderfälle, Einrichtungs- und Umstellungslogik mit simuliertem HA-Rahmen sowie acht Theme-/Breitenkombinationen, Einrichtungshinweis, Diagramm/Monatswahl, Ausfall/Alterung und Text-Escaping. Eine echte HA-Laufzeitprüfung wird damit nicht ersetzt. Der ESP32-Build ist erfolgreich. Die Hardware-Leseprüfung des Python-Clients erfolgte separat, ohne Pumpen- oder Uhränderungen. Es wurden keine Hersteller-App und keine APK ausgeführt.
 
-Noch offen: HA-Laufzeitprüfung, physischer ESP32, konkrete Modell-/Firmwarezuordnung, Temperatureinheit, Sensorpolarität und Pumpenschutz. Diese Vorabversion bestätigt keine sichere Fernsteuerung.
+Noch offen: HA-Laufzeitprüfung, physischer ESP32, Firmwarestand, Temperatureinheit, Sensorpolarität und Pumpenschutz. Diese Vorabversion bestätigt keine sichere Fernsteuerung.
 
 ## Dokumentation und Lizenz
 
