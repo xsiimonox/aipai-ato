@@ -5,6 +5,15 @@ on:
 permissions:
   contents: read
 jobs:
+  hacs:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hacs/action@main
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          category: integration
   tests:
     runs-on: ubuntu-24.04
     steps:

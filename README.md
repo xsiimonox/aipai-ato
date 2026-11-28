@@ -2,7 +2,7 @@
 
 Home-Assistant-Integration mit Seitenleistenansicht und separate ESP32-Bridge mit Webinterface für AiPai-Nachfüllanlagen (Automatic Top Off).
 
-**Version 0.2.0 · experimentelle, ausschließlich lesende Vorabversion.** Der Python-MQTT-Client wurde an einem Gerät geprüft. HA-Core-Laufzeit und physischer ESP32 sind noch nicht geprüft. Die Originalelektronik bleibt unverändert; Pumpenaktionen sind gesperrt.
+**Version 0.2.1 · experimentelle, ausschließlich lesende Vorabversion.** Der Python-MQTT-Client wurde an einem Gerät geprüft. HA-Core-Laufzeit und physischer ESP32 sind noch nicht geprüft. Die Originalelektronik bleibt unverändert; Pumpenaktionen sind gesperrt.
 
 ## Funktionen und Grenzen
 
@@ -20,6 +20,14 @@ Ein separater Flüssigkeitsstatus und ein eindeutiger Pumpenlauf fehlen im beleg
 Die Verbindung läuft wie in der untersuchten App über den **Hersteller-MQTT-Broker und benötigt Internet**. Eine lokale HTTP-Sensor-API ist nicht belegt. Je Gerät zunächst HA oder ESP-Bridge als dauerhaften Leser einsetzen.
 
 ## Home Assistant
+
+### Installation mit HACS
+
+In HACS über das Menü **Benutzerdefinierte Repositories** die Adresse `https://github.com/xsiimonox/aipai-ato` als Kategorie **Integration** hinzufügen. Anschließend **AiPai ATO** herunterladen und Home Assistant neu starten. Da dies eine Vorabversion ist, gegebenenfalls Vorabversionen einblenden oder die Version `main` auswählen. Danach wie unten unter „Geräte & Dienste“ einrichten.
+
+Die `hacs.json` im Repository-Stamm verwendet `content_in_root: false` und `zip_release: false`: HACS installiert ausschließlich `custom_components/aipai_ato` aus dem gewählten Git-Stand. Das zusätzliche ESP32-Verzeichnis wird nicht in HA installiert. Eine Aufnahme in den allgemeinen Marketplace-Katalog ist damit nicht behauptet.
+
+### Manuelle Installation und Einrichtung
 
 1. Das HA-ZIP aus den [Releases](https://github.com/xsiimonox/aipai-ato/releases) herunterladen.
 2. `custom_components/aipai_ato` in das HA-Konfigurationsverzeichnis unter `custom_components/` übernehmen und HA neu starten.

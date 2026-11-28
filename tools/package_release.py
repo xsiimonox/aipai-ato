@@ -19,7 +19,7 @@ out.mkdir(exist_ok=True)
 ha_zip = out / f"aipai-ato-ha-{version}.zip"
 with zipfile.ZipFile(ha_zip, "w", zipfile.ZIP_DEFLATED) as archive:
     for file in sorted((ROOT / "custom_components/aipai_ato").rglob("*")):
-        if file.is_file() and file.suffix in {".py", ".json", ".js"}:
+        if file.is_file() and file.suffix in {".py", ".json", ".js", ".png", ".svg"}:
             archive.write(file, file.relative_to(ROOT))
     for name in ("README.md", "PROTOKOLL.md", "CHANGELOG.md", "LICENSE", "THIRD_PARTY.md"):
         archive.write(ROOT / name, name)
