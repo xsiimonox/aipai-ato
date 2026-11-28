@@ -50,6 +50,24 @@ const fs=require('node:fs');
   assert.equal(await page.locator('[data-metric=temperature]').count(),0);
   assert.match(await page.locator('.note').textContent(),/noch nicht verfügbar/);
   await page.evaluate(()=>{document.querySelector('aipai-ato-panel').hass=window.mock;});
+  await page.evaluate(() => {
+   const cloud = window.mock.states['sensor.cloud'];
+   const local = window.localMock.states['sensor.local'];
+   cloud.attributes.ato_entry_id = local.attributes.ato_entry_id = 'fixture-combined';
+   document.querySelector('aipai-ato-panel').hass = {states:{cloud, local}};
+  });
+  assert.equal(await page.locator('ato-view').count(), 1);
+  assert.equal(await page.locator('.status').textContent(), 'LAN erreichbar · MQTT-Messwerte aktuell');
+  await page.evaluate(() => {
+   const cloud = window.mock.states['sensor.cloud'];
+   cloud.attributes.ato_available = false;
+   document.querySelector('aipai-ato-panel').hass = {states:{cloud, local:window.localMock.states['sensor.local']}};
+  });
+  assert.equal(await page.locator('.status').textContent(), 'LAN erreichbar · MQTT-Messwerte nicht verfügbar');
+  await page.evaluate(() => {
+   window.mock.states['sensor.cloud'].attributes.ato_available = true;
+   document.querySelector('aipai-ato-panel').hass = window.mock;
+  });
   if(process.env.ATO_PREVIEWS){
    fs.mkdirSync(process.env.ATO_PREVIEWS,{recursive:true});
    await page.screenshot({path:path.join(process.env.ATO_PREVIEWS,'desktop-dark.png'),fullPage:true});

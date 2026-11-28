@@ -1,5 +1,11 @@
 # Änderungen AiPai ATO
 
+## 0.6.0 – 28. November 2026
+
+- MQTT-Messwertzugriff nach der LAN-Erkennung sowie für bestehende LAN-Einträge ergänzbar.
+- Seriennummer, Eintrags-ID und lokaler Status bleiben beim Ergänzen des Brokerzugangs erhalten.
+- Die HA-Seitenleiste zeigt den LAN-Status und die Aktualität der MQTT-Messwerte in einer Ansicht.
+
 ## 0.5.0 – 28. November 2026
 
 - Echte kontofreie W01-Erkennung über `sta=getip` ergänzt und am Gerät anhand der erwarteten Seriennummer bestätigt.

@@ -1,5 +1,5 @@
-# AiPai ATO 0.4.0
+# AiPai ATO 0.6.0
 
-Aquarium-Design 0.2.0 für HA und ESP32. Enthält die Einrichtungskorrekturen und lesenden Tagesdiagramme aus 0.3.0. Keine Pumpenbefehle.
+Nach der LAN-Erkennung stehen die Optionen „Nur lokal erkennen“ und „MQTT-Messwerte verbinden“ zur Wahl. Bei einem bestehenden LAN-Eintrag öffnet „Neu konfigurieren“ dieselbe Auswahl. Home Assistant übernimmt die Seriennummer und speichert den Brokerzugang erst nach einer erfolgreichen Leseprobe.
 
-HACS aktualisieren und HA neu starten. ESP32-Firmware separat installieren. Browser- und Protokollprüfungen verwenden Simulation; kein neuer Hardwaretest.
+Die Nachfüllanlagen-Ansicht zeigt den LAN-Status und die Verfügbarkeit der Messwerte getrennt. Temperatur und Nachfüllzähler kommen weiterhin vom AiPai-Broker. Einrichtung und Anzeige wurden mit Beispieldaten geprüft. Der ESP32-Build ist erfolgreich.

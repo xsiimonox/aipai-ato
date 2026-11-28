@@ -2,7 +2,7 @@
 
 Home-Assistant-Integration mit Seitenleistenansicht und separate ESP32-Bridge mit Webinterface für AiPai-Nachfüllanlagen (Automatic Top Off).
 
-**Version 0.3.0 · experimentelle, ausschließlich lesende Vorabversion.** Der Python-MQTT-Client wurde an einem Gerät geprüft. HA-Core-Laufzeit und physischer ESP32 sind noch nicht geprüft. Die Originalelektronik bleibt unverändert; Pumpenaktionen sind gesperrt.
+**Version 0.6.0 · experimentelle, ausschließlich lesende Vorabversion.** Der Python-MQTT-Client wurde an einem Gerät geprüft. HA-Core-Laufzeit und physischer ESP32 sind noch nicht geprüft. Die Originalelektronik bleibt unverändert; Pumpenaktionen sind gesperrt.
 
 ## Funktionen und Grenzen
 
@@ -25,7 +25,7 @@ Neu in 0.5.0: Beim Hinzufügen von **AiPai ATO** sucht HA in seinen tatsächlich
 
 **Erkannt bedeutet hier noch nicht ausgelesene Messwerte.** Am realen Gerät wurden die passende Seriennummer und Modell W01 über diesen lokalen Weg bestätigt. Eine lokale Temperatur-/Zählerantwort ist weiterhin nicht belegt; diese Daten ruft die Hersteller-App für W01 über ihren MQTT-Broker ab. Der lokale Eintrag zeigt daher ausschließlich Erreichbarkeit, Modell und Adresse. Es werden keine Nullwerte, Pumpenläufe oder Flüssigkeitsstände erfunden und keine Cloud-Anfragen als LAN-Messung bezeichnet.
 
-Der bestehende Cloud-Zugriff bleibt ein ausdrücklich optionaler Einrichtungsweg, wenn keine lokale ATO gefunden wurde. Seine Fehlermeldung „Keine aktuelle Antwort“ ist keine Aussage über die lokale Erreichbarkeit. Ein persönliches AiPai-App-Konto wird auch dort nicht verwendet; der Gerätezugang zum Herstellerbroker ist davon getrennt. Die volle Messwertanzeige ohne Herstellerbroker ist mit dem bisher belegten Originalprotokoll noch nicht umgesetzt. Auch eine separate ESP-Bridge hebt diese Grenze nicht auf.
+Nach der LAN-Auswahl kannst du **Nur lokal erkennen** oder **MQTT-Messwerte verbinden** wählen. Den MQTT-Zugang gibst du ein oder lädst ihn als private Verbindungsdatei. Die Seriennummer wird aus der LAN-Erkennung übernommen. Nach einer bestätigten MQTT-Leseantwort zeigt derselbe HA-Eintrag lokale Erreichbarkeit und Messwerte. Beide Quellen werden unabhängig geprüft. Wenn der Broker ausfällt, bleibt die lokale Erreichbarkeit sichtbar.
 
 ## Home Assistant
 
@@ -43,13 +43,13 @@ Die `hacs.json` im Repository-Stamm verwendet `content_in_root: false` und `zip_
 4. Für lokale Erkennung wird kein Zugang benötigt. Der optionale Cloud-Weg erlaubt weiterhin deine private JSON-Verbindungsdatei oder den AiPai-Gerätezugang. Der Herstellerdienst ist bereits eingestellt. Es handelt sich nicht um dein HA-Konto oder ein zusätzliches Aquariumgerät. Die Datei bleibt in deinem HA; sie wird nicht an dieses Projekt übertragen. Zugangsdaten sind bewusst nicht im öffentlichen Repository enthalten.
 5. Nach erfolgreicher Leseantwort die Seitenleiste **Nachfüllanlage** öffnen. Der registrierte Pfad `/aipai-ato` erfordert Administratorzugriff.
 
-HA erstellt acht Sensoren: Temperaturwert, Temperaturrohwert, Betriebsmodus, Betriebsfreigabe, Nachfülldauer, Geräteuhr sowie Nachfüllungen am Gerätetag und im Gerätemonat. Entity-IDs entstehen in der eigenen HA-Installation. Es ist keine zusätzliche HA-MQTT-Brokerinstallation nötig.
+Mit eingerichtetem MQTT-Zugriff erstellt HA acht Messwertsensoren: Temperaturwert, Temperaturrohwert, Betriebsmodus, Betriebsfreigabe, Nachfülldauer, Geräteuhr sowie Nachfüllungen am Gerätetag und im Gerätemonat. Bei einem kombinierten Eintrag bleibt der Sensor für lokale Erreichbarkeit zusätzlich verfügbar. Entity-IDs entstehen in der eigenen HA-Installation. Es ist keine zusätzliche HA-MQTT-Brokerinstallation nötig.
 
-### Bestehende leere Ansicht korrigieren
+### Bestehenden Eintrag ergänzen
 
 Wenn die bisherige Ansicht „HA-Zustände“ und „Nicht eingerichtet“ zeigt, wurde nur eine Anzeige für bereits vorhandene HA-Sensoren angelegt. Dieser Modus hat keine ATO-Verbindung und kann deshalb keine Werte erkennen. Er wird bei neuen Einträgen nicht mehr angeboten.
 
-Nach dem Update und HA-Neustart unter **Geräte & Dienste → AiPai ATO** beim vorhandenen Eintrag **Neu konfigurieren** wählen. Jetzt beginnt die kontofreie LAN-Erkennung. Der Wechsel zu lokal entfernt den Cloud-Zugang aus diesem Eintrag und ersetzt die Messwertsensoren durch eine lokale Erreichbarkeitsanzeige; er stellt keine vollständige lokale Messwertanbindung her. Nach einer echten ATO-Antwort wird derselbe Eintrag umgestellt und neu geladen. Du musst ihn nicht löschen und keine Entity-IDs auswählen. Bereits zugeordnete alte Sensoransichten bleiben erhalten, bis du sie ausdrücklich umstellst.
+Nach dem Update und HA-Neustart unter **Geräte & Dienste → AiPai ATO → Neu konfigurieren** beim vorhandenen LAN-Eintrag **MQTT-Messwerte verbinden** auswählen. Bei einer fehlgeschlagenen Leseprobe bleiben die bisher gespeicherten Daten erhalten. Einträge mit Messwerten können über **Nur lokal erkennen** zum LAN-Modus zurückwechseln.
 
 ### Private Verbindungsdatei
 

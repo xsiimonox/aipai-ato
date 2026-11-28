@@ -22,7 +22,7 @@
       },
       "lan": {
         "title": "ATO im Netzwerk gefunden",
-        "description": "Ohne AiPai-Konto erkannt. Wichtig: Bei W01 ist bisher nur die lokale Identität belegt. Temperatur und Nachfüllzähler werden über diesen Weg noch nicht geliefert. Das ausgewählte Gerät wird als lokal erreichbar angelegt, ohne Cloud-Anmeldung.",
+        "description": "Wähle die Nachfüllanlage. Danach kannst du die lokale Erkennung mit dem optionalen Messwertzugriff kombinieren.",
         "data": {
           "serial": "Gefundene Nachfüllanlage"
         }
@@ -44,11 +44,30 @@
       },
       "cloud_options": {
         "title": "Optionaler Cloud-Zugriff",
-        "description": "Dieser separate Weg benötigt den Gerätezugang und Internet. Er wird nicht für die lokale Erkennung benötigt.",
+        "description": "Für MQTT-Messwerte brauchst du Internet und den Gerätezugang zum AiPai-Broker. Bei einer zuvor im LAN gewählten ATO wird die Seriennummer übernommen.",
         "menu_options": {
           "import_file": "Verbindungsdatei laden (einfachster Weg)",
           "connect": "Seriennummer und Zugang selbst eingeben"
         }
+      },
+      "lan_options": {
+        "title": "Was möchtest du auslesen?",
+        "description": "Die ATO wurde im LAN identifiziert. Für Temperatur, Modus und Nachfüllzähler kannst du jetzt den AiPai-Brokerzugang ergänzen. Die LAN-Prüfung bleibt dabei erhalten.",
+        "menu_options": {
+          "keep_local": "Nur lokal erkennen",
+          "cloud_options": "MQTT-Messwerte verbinden",
+          "choose_address": "Lokale Adresse ändern"
+        }
+      },
+      "choose_address": {
+        "title": "Lokale Adresse wählen",
+        "menu_options": {
+          "lan": "Im LAN suchen",
+          "local_host": "IP direkt prüfen"
+        }
+      },
+      "keep_local": {
+        "title": "Lokale Erkennung erneut prüfen"
       }
     },
     "error": {

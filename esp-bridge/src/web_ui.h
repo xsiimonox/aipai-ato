@@ -134,17 +134,39 @@ class AipaiAtoPanel extends HTMLElement {
     this.shadowRoot.replaceChildren();
     const entries=Object.values(hass.states).filter(state=>state.attributes.ato_project==='aipai_ato');
     const append=(model,id)=>{const view=document.createElement('ato-view');aquariumTheme(view,hass);view.dataset.entry=id;view._month=previous.get(id);if(typeof hass.themes?.darkMode==='boolean')view.setAttribute('data-theme',hass.themes.darkMode?'dark':'light');view.model=model;this.shadowRoot.append(view);};
+    const localEntries = new Map(entries
+      .filter(({attributes}) => attributes.ato_connection === 'local' && attributes.ato_entry_id)
+      .map(entry => [entry.attributes.ato_entry_id, entry]));
+    const withCloud = new Set(entries
+      .filter(({attributes}) => attributes.ato_connection === 'cloud' && attributes.ato_entry_id)
+      .map(({attributes}) => attributes.ato_entry_id));
+    const isCurrent = ({attributes}) => {
+      const age = Date.now() - Date.parse(attributes.ato_data?.received_at);
+      return hass.connected !== false && attributes.ato_available === true && age >= 0 && age < 120000;
+    };
     for(const entry of entries){
       if(entry.attributes.ato_connection==='local'){
-        const data=entry.attributes.ato_data||{},age=Date.now()-Date.parse(data.received_at);
-        const available=hass.connected!==false&&entry.attributes.ato_available===true&&age>=0&&age<120000;
-        append({...globalThis.atoLocalModel(data,available),name:entry.attributes.ato_name},entry.entity_id);continue;
+        const id = entry.attributes.ato_entry_id;
+        if (withCloud.has(id)) continue;
+        const model = globalThis.atoLocalModel(entry.attributes.ato_data || {}, isCurrent(entry));
+        model.note += ' Messwerte kannst du unter „Geräte & Dienste → AiPai ATO → Neu konfigurieren“ ergänzen.';
+        append({...model, name:entry.attributes.ato_name}, id || entry.entity_id);
+        continue;
       }
       if(entry.attributes.ato_connection==='cloud'){
         const data=entry.attributes.ato_data||{},age=Date.now()-Date.parse(data.received_at);
-        const available=hass.connected!==false&&entry.attributes.ato_available===true&&age>=0&&age<120000;
+        const available = isCurrent(entry);
         const received=Number.isFinite(age)?`Letzte Antwort: ${new Intl.DateTimeFormat('de-DE',{hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date(data.received_at))}`:'';
-        append({...globalThis.atoStateModel(data,available,received),name:entry.attributes.ato_name},entry.entity_id);continue;
+        const id = entry.attributes.ato_entry_id;
+        const model = globalThis.atoStateModel(data, available, received);
+        const local = localEntries.get(id);
+        if (local) {
+          model.status = (isCurrent(local) ? 'LAN erreichbar' : 'LAN nicht erreichbar')
+            + (available ? ' · MQTT-Messwerte aktuell' : ' · MQTT-Messwerte nicht verfügbar');
+          model.note = 'Die Geräteidentität wird im LAN geprüft. Die Messwerte kommen über den AiPai-Broker.';
+        }
+        append({...model, name:entry.attributes.ato_name}, id || entry.entity_id);
+        continue;
       }
       const sources=entry.attributes.ato_sources||{},configured=Object.values(sources).some(Boolean);
       const model={name:entry.attributes.ato_name,status:configured?'Vorhandene Sensoren':'Noch nicht verbunden',legacy:true,note:'Dieser ältere Eintrag zeigt nur bereits vorhandene HA-Sensoren. Er baut selbst keine Verbindung zur ATO auf.'};

@@ -90,11 +90,37 @@ class FlowTests(unittest.IsolatedAsyncioTestCase):
         self.flow._found={'1234567':dict(host='10.0.0.7',serial='1234567',model='W01')}
         module=types.SimpleNamespace(async_get_clientsession=lambda hass:object())
         with patch.dict(sys.modules,{'homeassistant.helpers.aiohttp_client':module}), patch.object(flow_module,'LocalAtoClient',return_value=self.client):
-            result=await self.flow.async_step_lan({'serial':'1234567'})
+            menu = await self.flow.async_step_lan({'serial':'1234567'})
+            self.assertIn('cloud_options', menu['menu_options'])
+            result = await self.flow.async_step_keep_local()
         self.assertEqual(result['data']['connection'],'local')
         self.assertNotIn('username',result['data'])
         self.assertNotIn('password',result['data'])
         self.client.read.assert_awaited_once()
+
+    async def test_reconfigure_adds_mqtt_to_same_lan_entry(self):
+        entry = types.SimpleNamespace(
+            entry_id='fixture-entry', unique_id='1234567', title='Meine ATO',
+            data={'connection':'local', 'serial':'1234567', 'host':'10.0.0.7', 'model':'W01'},
+        )
+        self.flow.context = {'source':'reconfigure'}
+        self.flow.existing = entry
+        menu = await self.flow.async_step_reconfigure()
+        self.assertIn('cloud_options', menu['menu_options'])
+        form = await self.flow.async_step_connect()
+        self.assertNotIn('serial', {field.schema for field in form['data_schema'].schema})
+        credentials = {'username':'fixture-user', 'password':'fixture-password'}
+        self.client.read.side_effect = TimeoutError
+        result = await self.flow.async_step_connect(credentials)
+        self.assertEqual(result['errors']['base'], 'cannot_connect')
+        self.assertEqual(entry.data['connection'], 'local')
+        self.client.read.side_effect = None
+        result = await self.flow.async_step_connect(credentials)
+        self.assertIs(result['entry'], entry)
+        self.assertEqual(result['title'], 'Meine ATO')
+        self.assertEqual(result['data']['local_host'], '10.0.0.7')
+        self.assertEqual(result['data']['serial'], entry.unique_id)
+        self.assertEqual(result['data']['host'], 'mqtt.doseen.com')
 
     async def test_manual_waits_for_device(self):
         result=await self.flow.async_step_connect(fixture())
