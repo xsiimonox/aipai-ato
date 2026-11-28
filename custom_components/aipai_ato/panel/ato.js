@@ -1,105 +1,115 @@
-/* Gemeinsame ATO-Ansicht für HA und ESP-Bridge, Designziel 0.1.0. */
+/* Gemeinsame lesende ATO-Ansicht für Home Assistant und ESP-Bridge. */
+const integrationPath = '/config/integrations/integration/aipai_ato';
+const fmt = value => typeof value === 'number' ? new Intl.NumberFormat('de-DE', {maximumFractionDigits:2}).format(value) : value;
+const metrics = [['temperature','Temperatur'],['operation','Betrieb'],['mode','Modus'],['duration','Nachfülldauer'],['daily','Nachfüllungen heute'],['monthly','Nachfüllungen im Monat'],['clock','Geräteuhr']];
+
 class AtoView extends HTMLElement {
-  constructor() { super(); this.attachShadow({mode: "open"}); }
+  constructor() { super(); this.attachShadow({mode:'open'}); }
   set model(model) {
     const root = this.shadowRoot;
+    this._model = model;
     root.innerHTML = `<style>
-      :host{display:block;font:16px system-ui;color:var(--primary-text-color,#17323a);background:var(--primary-background-color,#f3f7f8);min-height:100vh}
-      main{max-width:1000px;margin:auto;padding:24px}h1{font-size:28px}p{line-height:1.5}
-      .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
-      article{background:var(--card-background-color,#fff);border:1px solid var(--divider-color,#ccdadd);border-radius:16px;padding:24px}
-      h2{font-size:18px;margin-top:0}.value{font-size:32px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-      small{font-size:13px;color:var(--secondary-text-color,#526970)}button{min-height:44px;padding:8px 16px;margin:4px;border-radius:8px}
-      @media(max-width:599px){main{padding:16px}.grid{grid-template-columns:1fr}}
-    </style><main><h1></h1><p class="status"></p><div class="grid"></div><p class="note"></p>
-      <details><summary>Zähler nach Monaten</summary><div class="history"></div></details>
-      <p>Pumpenaktionen: Nicht freigegeben. Gerätebestätigung und Schutzverhalten fehlen.</p>
-      <button disabled>Nachfüllen starten</button><button disabled>Stoppen</button><button disabled>Wiederanlauf</button>
-      </main>`;
-    root.querySelector("h1").textContent = model.name || "Nachfüllanlage";
-    root.querySelector(".status").textContent = model.status;
-    root.querySelector(".note").textContent = model.note || "";
-    const grid = root.querySelector(".grid");
-    for (const [key, label] of [["pump","Pumpe"],["liquid","Flüssigkeitssensor"],["temperature","Temperatur"],
-      ...((model.operation || model.mode) ? [["operation","Betriebsfreigabe"],["mode","Betriebsmodus"],
-        ["duration","Nachfülldauer"],["clock","Geräteuhr"],["daily","Nachfüllungen am Gerätetag"],["monthly","Nachfüllungen im Gerätemonat"]] : [])]) {
-      const data = model[key] || {};
-      const card = document.createElement("article");
-      const title = document.createElement("h2"); title.textContent = label;
-      const value = document.createElement("p"); value.className = "value";
-      value.textContent = data.value ?? "—";
-      const detail = document.createElement("small"); detail.textContent = data.detail || "Nicht eingerichtet";
-      card.append(title, value, detail); grid.append(card);
+      :host{--bg:#f3f7f8;--surface:#fff;--ink:#17323a;--muted:#526970;--accent:#087b85;--line:#d4e1e5;display:block;background:var(--primary-background-color,var(--bg));color:var(--primary-text-color,var(--ink));font:16px/1.5 system-ui;min-height:100vh;color-scheme:light}
+      @media(prefers-color-scheme:dark){:host(:not([data-theme=light])){--bg:#0b151b;--surface:#12232c;--ink:#eaf3f5;--muted:#a1b4bc;--accent:#59d6cf;--line:#34505c;color-scheme:dark}}
+      :host([data-theme=dark]){--bg:#0b151b;--surface:#12232c;--ink:#eaf3f5;--muted:#a1b4bc;--accent:#59d6cf;--line:#34505c;color-scheme:dark}
+      *{box-sizing:border-box}main{max-width:1120px;margin:auto;padding:32px 24px}header{display:flex;gap:16px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:24px}
+      h1{font-size:32px;line-height:1.2;margin:4px 0}h2{font-size:18px;margin:0 0 8px}.eyebrow{color:var(--accent);font-size:13px;text-transform:uppercase;letter-spacing:.1em}
+      .status{padding:8px 16px;border:1px solid var(--divider-color,var(--line));border-radius:24px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+      article,.setup,.chart{background:var(--card-background-color,var(--surface));border:1px solid var(--divider-color,var(--line));border-radius:16px;padding:24px}
+      article:first-child{grid-column:span 2}.value{font-size:32px;line-height:1.2;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;margin:16px 0}.value.primary{font-size:48px}
+      small,.note,.updated{color:var(--secondary-text-color,var(--muted));font-size:13px}.updated{margin-top:8px}.note{margin-top:24px}.setup{max-width:760px}.setup h2{font-size:24px}
+      a,select{font:inherit;min-height:44px;border-radius:10px;padding:10px 16px}a{display:inline-block;background:var(--accent);color:var(--card-background-color,var(--surface));text-decoration:none;font-weight:600}
+      a:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}.chart{margin-top:24px}.chart-head{display:flex;gap:16px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+      select{color:inherit;background:var(--card-background-color,var(--surface));border:1px solid var(--divider-color,var(--line))}svg{display:block;width:100%;height:auto;margin-top:16px;color:var(--accent)}svg text{fill:var(--secondary-text-color,var(--muted));font-size:12px}
+      summary{min-height:44px;align-content:center;cursor:pointer}.limits{margin-top:24px;color:var(--secondary-text-color,var(--muted));font-size:13px}p{overflow-wrap:anywhere}.hidden{display:none}
+      @media(max-width:700px){main{padding:24px 16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}article:first-child{grid-column:span 2}}
+      @media(max-width:420px){.grid{grid-template-columns:1fr}article:first-child{grid-column:auto}article,.setup,.chart{padding:16px}}
+    </style><main><header><div><div class="eyebrow">Nachfüllanlage</div><h1></h1><div class="updated"></div></div><div class="status" role="status"></div></header>
+      <section class="setup hidden"><h2>Deine ATO ist noch nicht verbunden</h2><p class="setup-note"></p><a class="setup-link">ATO verbinden</a><p class="setup-help"></p></section>
+      <div class="grid"></div><section class="chart hidden"><div class="chart-head"><h2>Nachfüllungen pro Tag</h2><select aria-label="Monat auswählen"></select></div><div class="plot"></div><small>Gezählte Vorgänge, keine Liter. Die Monatsreihen enthalten keine eigene Jahresangabe.</small></section>
+      <p class="note"></p><details class="limits"><summary>Was wird angezeigt?</summary><p>Diese Ansicht liest die ATO. Die Nachfüllautomatik bleibt im Originalgerät. Pumpenlauf und Flüssigkeitsstand werden nicht eindeutig zurückgemeldet; daraus werden keine Zustände abgeleitet. Temperatur wie in der App, Einheit noch nicht unabhängig bestätigt. Keine Fernbedienung der Pumpe oder automatische Uhrkorrektur.</p></details>
+    </main>`;
+    root.querySelector('h1').textContent = model.name || 'AiPai ATO';
+    root.querySelector('.status').textContent = model.status;
+    root.querySelector('.updated').textContent = model.updated || '';
+    root.querySelector('.note').textContent = model.note || '';
+    if (model.setup) {
+      root.querySelector('.setup').classList.remove('hidden');
+      root.querySelector('.setup-note').textContent = model.setup;
+      root.querySelector('.setup-link').href = integrationPath;
+      root.querySelector('.setup-help').textContent = 'Unter Geräte & Dienste beim vorhandenen AiPai-ATO-Eintrag das Menü öffnen und „Neu konfigurieren“ wählen. Deine ATO-Seriennummer und der Gerätezugang werden einmalig benötigt; danach kommen die Werte automatisch.';
     }
-    const history = root.querySelector('.history');
-    const entries = Object.entries(model.history || {});
-    if (!entries.length) history.textContent = 'Keine aktuellen Zählerdaten.';
-    for (const [month, counts] of entries) {
-      const line = document.createElement('p');
-      line.textContent = `${month}: ${counts.join(', ')} · Tageszähler 1–31, keine Literangaben; Jahr nicht einzeln belegt.`;
-      history.append(line);
+    const keys = model.setup ? [] : model.legacy ? [['pump','Vorhandener Pumpensensor'],['liquid','Vorhandener Flüssigkeitssensor'],['temperature','Vorhandener Temperatursensor']] : metrics;
+    for (const [key,label] of keys) {
+      const item=model[key] || {};
+      const card=document.createElement('article'); card.dataset.metric=key;
+      const title=document.createElement('h2');title.textContent=label;
+      const value=document.createElement('p');value.className='value'+(key==='temperature'?' primary':'');value.textContent=item.value ?? '—';
+      const detail=document.createElement('small');detail.textContent=item.detail || 'Kein aktueller Wert';
+      card.append(title,value,detail);root.querySelector('.grid').append(card);
+    }
+    const history=Object.fromEntries(Object.entries(model.history || {}).filter(([key,counts])=>/^m([1-9]|1[0-2])$/.test(key)&&Array.isArray(counts)&&counts.length===31&&counts.every(n=>Number.isSafeInteger(n)&&n>=0)));
+    const months=Object.keys(history).sort((a,b)=>Number(a.slice(1))-Number(b.slice(1)));
+    if (months.length) {
+      root.querySelector('.chart').classList.remove('hidden');
+      const select=root.querySelector('select');
+      for (const key of months) {
+        const option=document.createElement('option');option.value=key;option.textContent=new Intl.DateTimeFormat('de-DE',{month:'long'}).format(new Date(2020,Number(key.slice(1))-1,1));select.append(option);
+      }
+      select.value=months.includes(this._month)?this._month:(months.includes(model.currentMonth)?model.currentMonth:months.at(-1));
+      const draw=()=>{this._month=select.value;this.drawChart(history[select.value]);};
+      select.addEventListener('change',draw);draw();
     }
   }
+  drawChart(values) {
+    const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 640 200');svg.setAttribute('role','img');svg.setAttribute('aria-label','Tageszähler des gewählten Monats');
+    const max=Math.max(1,...values);
+    const make=(tag,attrs,text)=>{const el=document.createElementNS(ns,tag);for(const [key,value] of Object.entries(attrs))el.setAttribute(key,String(value));if(text!=null)el.textContent=String(text);svg.append(el);};
+    make('line',{x1:38,y1:170,x2:628,y2:170,stroke:'currentColor','stroke-opacity':.3});
+    values.forEach((value,i)=>{const h=value/max*138;make('rect',{x:42+i*18.8,y:170-h,width:12,height:h,rx:3,fill:'currentColor'});});
+    for (const day of [1,7,14,21,31]) make('text',{x:48+(day-1)*18.8,y:192,'text-anchor':'middle'},day);
+    make('text',{x:4,y:28},fmt(max));make('text',{x:18,y:174},'0');
+    this.shadowRoot.querySelector('.plot').replaceChildren(svg);
+  }
 }
-customElements.define("ato-view", AtoView);
+customElements.define('ato-view',AtoView);
 
-globalThis.atoStateModel = (data = {}, available = false, ageText = '') => {
-  const fmt = value => typeof value === 'number' ? new Intl.NumberFormat('de-DE', {maximumFractionDigits:2}).format(value) : value;
-  const field = (key, detail, suffix = '') => ({
-    value:available && data[key] != null ? `${fmt(data[key])}${suffix}` : '—',
-    detail:available ? detail : 'Keine aktuelle Leseantwort',
-  });
-  return {
-    name:'AiPai ATO', status:available ? `MQTT-Leseantwort verfügbar · ${ageText}` : 'ATO nicht erreichbar oder nicht eingerichtet',
-    note:'Lesende Cloudanbindung. Temperaturwert wie in der App; Temperatureinheit noch nicht unabhängig belegt. Betriebsfreigabe ist kein Pumpenlauf. Keine automatische Uhrkorrektur.',
-    pump:{value:'—',detail:'Pumpenlauf wird nicht eindeutig gemeldet'},
-    liquid:{value:'—',detail:'Kein separates Sensorfeld belegt'},
-    temperature:field('temperature', 'Gerätewert mit gemeldeter Korrektur; Einheit unbestätigt'),
-    operation:field('operation','isrun: Freigabe oder Sammelfehler, keine Laufmeldung'),
-    mode:field('mode','Vom Gerät gemeldeter Modus'),
-    duration:field('duration','Gemeldete Dauer, kein Steuerauftrag',' s'),
-    clock:field('device_clock','Gerätezeit ohne belegte Zeitzone'),
-    daily:field('daily_count','Gerätetag; im traditionellen Modus nicht gezählt'),
-    monthly:field('monthly_count','Summe der gemeldeten 31 Tagesfelder, keine Liter'),
-    history:available ? data.history : {},
-  };
+globalThis.atoStateModel=(data={},available=false,ageText='')=>{
+  const field=(key,detail,suffix='')=>({value:available&&data[key]!=null?`${fmt(data[key])}${suffix}`:'—',detail:available?detail:'Keine aktuelle Geräteantwort'});
+  return {name:'AiPai ATO',status:available?'Verbunden':'Keine aktuelle Verbindung',updated:ageText,
+    note:available?'Werte werden automatisch aus deiner ATO gelesen.':'Die letzte Geräteantwort fehlt oder ist veraltet. Internetverbindung und ATO-Einrichtung prüfen.',
+    temperature:field('temperature','Temperaturwert wie in der App'),operation:field('operation','Freigabe der Automatik, keine Pumpenlaufmeldung'),mode:field('mode','Im Gerät eingestellt'),duration:field('duration','Eingestellte Dauer pro Nachfüllvorgang',' s'),
+    clock:field('device_clock','Gerätezeit; Zeitzone nicht bestätigt'),daily:field('daily_count','Am Gerätetag; im traditionellen Modus nicht gezählt'),monthly:field('monthly_count','Summe der gemeldeten Tageszähler'),
+    history:available?data.history:{},currentMonth:data.device_clock?'m'+Number(data.device_clock.slice(5,7)):null};
 };
 
 class AipaiAtoPanel extends HTMLElement {
-  constructor() { super(); this.attachShadow({mode:"open"}); }
-  connectedCallback() { this._timer = setInterval(() => { if (this._hass) this.render(this._hass); }, 10000); }
-  disconnectedCallback() { clearInterval(this._timer); }
-  set hass(hass) {
-    this._hass = hass;
-    this.render(hass);
-  }
-  render(hass) {
+  constructor(){super();this.attachShadow({mode:'open'});}
+  connectedCallback(){this._timer=setInterval(()=>{if(this._hass)this.render(this._hass);},10000);}
+  disconnectedCallback(){clearInterval(this._timer);}
+  set hass(hass){this._hass=hass;this.render(hass);}
+  render(hass){
+    const previous=new Map([...this.shadowRoot.querySelectorAll('ato-view')].map(view=>[view.dataset.entry,view._month]));
     this.shadowRoot.replaceChildren();
-    const entries = Object.values(hass.states).filter(s => s.attributes.ato_project === "aipai_ato");
-    for (const entry of entries) {
-      if (entry.attributes.ato_connection === 'cloud') {
-        const data = entry.attributes.ato_data || {};
-        const age = Date.now() - Date.parse(data.received_at);
-        const available = hass.connected !== false && entry.attributes.ato_available === true && age >= 0 && age < 120000;
-        const model = globalThis.atoStateModel(data, available, `Empfangen: ${data.received_at || '—'}`);
-        model.name = entry.attributes.ato_name;
-        const view = document.createElement('ato-view'); view.model = model; this.shadowRoot.append(view);
-        continue;
+    const entries=Object.values(hass.states).filter(state=>state.attributes.ato_project==='aipai_ato');
+    const append=(model,id)=>{const view=document.createElement('ato-view');view.dataset.entry=id;view._month=previous.get(id);if(typeof hass.themes?.darkMode==='boolean')view.setAttribute('data-theme',hass.themes.darkMode?'dark':'light');view.model=model;this.shadowRoot.append(view);};
+    for(const entry of entries){
+      if(entry.attributes.ato_connection==='cloud'){
+        const data=entry.attributes.ato_data||{},age=Date.now()-Date.parse(data.received_at);
+        const available=hass.connected!==false&&entry.attributes.ato_available===true&&age>=0&&age<120000;
+        const received=Number.isFinite(age)?`Letzte Antwort: ${new Intl.DateTimeFormat('de-DE',{hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date(data.received_at))}`:'';
+        append({...globalThis.atoStateModel(data,available,received),name:entry.attributes.ato_name},entry.entity_id);continue;
       }
-      const model = {name:entry.attributes.ato_name, status:"HA-Zustände · Geräteprotokoll unbestätigt", note:"Statuswerte werden unverändert aus den zugeordneten Entitäten angezeigt. on/off ist ohne Protokollbeleg keine Bestätigung eines Pumpenlaufs oder Wasserstands."};
-      for (const [role, id] of Object.entries(entry.attributes.ato_sources || {})) {
-        const state = hass.states[id];
-        const valid = state && !["unknown","unavailable"].includes(state.state);
-        model[role] = {value:valid ? `${state.state}${state.attributes.unit_of_measurement ? " " + state.attributes.unit_of_measurement : ""}` : "—",
-          detail:!id ? "Nicht eingerichtet" : !valid ? "Nicht verfügbar" : `${id} · HA-Zustand aktualisiert: ${state.last_updated}`};
+      const sources=entry.attributes.ato_sources||{},configured=Object.values(sources).some(Boolean);
+      const model={name:entry.attributes.ato_name,status:configured?'Vorhandene Sensoren':'Noch nicht verbunden',legacy:true,note:'Dieser ältere Eintrag zeigt nur bereits vorhandene HA-Sensoren. Er baut selbst keine Verbindung zur ATO auf.'};
+      if(!configured)model.setup='Dieser Eintrag wurde als reine Anzeige angelegt. Es sind keine Sensoren zugeordnet und noch keine ATO-Verbindungsdaten gespeichert. Verbinde jetzt deine Nachfüllanlage, damit ihre Werte automatisch erscheinen.';
+      for(const [role,id] of Object.entries(sources)){
+        const state=hass.states[id],valid=state&&!['unknown','unavailable'].includes(state.state);
+        model[role]={value:valid?`${state.state}${state.attributes.unit_of_measurement?' '+state.attributes.unit_of_measurement:''}`:'—',detail:!id?'Nicht zugeordnet':!valid?'Nicht verfügbar':state.attributes.friendly_name||id};
       }
-      const view = document.createElement("ato-view"); view.model = model; this.shadowRoot.append(view);
+      append(model,entry.entity_id);
     }
-    if (!entries.length) {
-      const view = document.createElement("ato-view");
-      view.model = {status:"Nicht eingerichtet", note:"AiPai ATO unter Geräte & Dienste hinzufügen."};
-      this.shadowRoot.append(view);
-    }
+    if(!entries.length)append({status:'Noch nicht verbunden',setup:'Füge deine Nachfüllanlage über Geräte & Dienste hinzu. Nach erfolgreicher Verbindung werden ihre Werte hier automatisch angezeigt.'},'new');
   }
 }
-customElements.define("aipai-ato-panel", AipaiAtoPanel);
+customElements.define('aipai-ato-panel',AipaiAtoPanel);

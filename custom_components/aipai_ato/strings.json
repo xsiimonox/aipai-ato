@@ -3,41 +3,43 @@
   "config": {
     "step": {
       "user": {
-        "title": "Nachfüllanlage einrichten",
+        "title": "Deine ATO verbinden",
+        "description": "Verbinde die Nachfüllanlage einmalig. Danach erscheinen ihre Werte automatisch. Deine IP allein liefert bei diesem Gerät keine Messwerte.",
         "menu_options": {
-          "cloud": "AiPai-Cloud ausschließlich lesen",
-          "entities": "Vorhandene HA-Entitäten anzeigen"
+          "import_file": "Verbindungsdatei laden (einfachster Weg)",
+          "connect": "Seriennummer und Zugang selbst eingeben"
         }
       },
-      "cloud": {
-        "title": "ATO lesend über MQTT anbinden",
-        "description": "Herstellerbroker über WebSocket /mqtt. Nur readLog, keine Pumpen-, Uhr- oder Einstellbefehle. Zugangsdaten lokal in HA eintragen; keine parallele Bridge-Abfrage derselben ATO.",
+      "import_file": {
+        "title": "ATO-Verbindungsdatei laden",
+        "description": "Wähle deine private JSON-Verbindungsdatei aus. Sie enthält Seriennummer und AiPai-Zugang und wird nur an dein Home Assistant übertragen. Nach einer echten Geräteantwort werden die Sensoren automatisch angelegt. Das ist keine Diagnose- oder Firmwaredatei.",
         "data": {
-          "name": "Name",
-          "serial": "Seriennummer",
-          "host": "MQTT-Host",
-          "port": "WebSocket-Port",
-          "username": "MQTT-Benutzername",
-          "password": "MQTT-Passwort"
+          "name": "Name (optional)",
+          "connection_file": "Private Verbindungsdatei (.json)"
         }
       },
-      "entities": {
-        "title": "Vorhandene Entitäten zuordnen",
-        "description": "Nur vorhandene Zustände anzeigen. Alle Zuordnungen dürfen leer bleiben.",
+      "connect": {
+        "title": "Nachfüllanlage verbinden",
+        "description": "Trage die Seriennummer deiner ATO und den zugehörigen AiPai-Gerätezugang ein. Das sind keine Home-Assistant-Anmeldedaten. Der Verbindungsdienst ist bereits eingestellt. Vorhandene HA-Sensoren musst du nicht auswählen.",
         "data": {
-          "name": "Name",
-          "pump": "Gemeldeter Pumpenstatus (optional)",
-          "liquid": "Flüssigkeitssensor (optional)",
-          "temperature": "Temperatursensor (optional)"
+          "name": "Name (optional)",
+          "serial": "ATO-Seriennummer",
+          "username": "AiPai-Gerätezugang: Benutzername",
+          "password": "AiPai-Gerätezugang: Passwort"
         }
       }
     },
     "error": {
-      "cannot_connect": "Keine aktuelle ATO-readLog-Antwort erhalten. Broker, Zugang und Seriennummer prüfen.",
-      "invalid_serial": "Eine numerische ASCII-Seriennummer eingeben."
+      "invalid_serial": "Bitte die numerische Seriennummer der ATO eingeben.",
+      "missing_access": "Der AiPai-Gerätezugang fehlt. Alternativ deine private Verbindungsdatei laden.",
+      "cannot_connect": "Keine aktuelle Antwort deiner ATO erhalten. Seriennummer, Gerätezugang und Internetverbindung prüfen.",
+      "cannot_connect_file": "Keine aktuelle ATO-Antwort erhalten. Bitte Verbindung und Gerätezuordnung prüfen und die Datei bei einem neuen Versuch erneut auswählen.",
+      "invalid_file": "Keine gültige AiPai-Verbindungsdatei. Erwartet wird eine kleine JSON-Datei mit Seriennummer und Gerätezugang für den bekannten AiPai-Dienst."
     },
     "abort": {
-      "already_configured": "Diese Seriennummer ist bereits eingerichtet."
+      "already_configured": "Diese Seriennummer ist bereits verbunden. Öffne den vorhandenen ATO-Eintrag.",
+      "wrong_device": "Dieser Eintrag gehört zu einer anderen ATO. Ein weiteres Gerät bitte als neue Integration hinzufügen.",
+      "reconfigure_successful": "ATO verbunden. Die Werte werden jetzt automatisch geladen."
     }
   }
 }

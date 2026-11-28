@@ -1,5 +1,14 @@
 # Änderungen AiPai ATO
 
+## 0.3.0 – 28. November 2026
+
+- Reinen HA-Sensoranzeigemodus aus der neuen Einrichtung entfernt. Neue Einträge verbinden eine ATO und werden erst nach einer echten Antwort angelegt.
+- Private JSON-Verbindungsdatei kann Seriennummer und Zugang einmalig an HA übergeben; kein Zugang im öffentlichen Repository. Dateiimport auf den bekannten AiPai-Dienst begrenzt.
+- Vorhandene leere Anzeigeeinträge können über „Neu konfigurieren“ ohne Löschen mit der ATO verbunden werden. Doppelte Geräte und versehentlicher Seriennummernwechsel werden abgefangen.
+- Gemeinsame HA-/ESP-Ansicht neu geordnet: Temperatur, Betrieb, Modus, Zähler, Geräteuhr und Tagesdiagramm mit Monatswahl. Klare Einrichtungshilfe statt drei leerer Karten.
+- Wirkungslos gesperrte Pumpentasten entfernt; keine Fernsteuerung freigegeben.
+- Einrichtungs-/Umstellungslogik und Importgrenzen sowie acht Theme-/Breitenkombinationen ergänzt. Bestehende lokale Paralleländerungen nicht übernommen.
+
 ## 0.2.1 – 28. November 2026
 
 - Fehlende `hacs.json` im Repository-Stamm ergänzt; Installation aus `custom_components/aipai_ato` ohne ZIP-Sonderformat festgelegt.
