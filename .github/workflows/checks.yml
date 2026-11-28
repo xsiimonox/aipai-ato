@@ -1,0 +1,30 @@
+name: ATO-Prüfungen
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: python -m pip install -r requirements-dev.txt platformio==6.1.19
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: python tools/validate_release.py
+      - run: node --check custom_components/aipai_ato/panel/ato.js
+      - run: pio run -d esp-bridge
+      - run: c++ -std=c++17 -I esp-bridge/src -I esp-bridge/.pio/libdeps/esp32dev/ArduinoJson/src tests/decode_native.cpp -o /tmp/ato-native-decoder
+      - run: python tests/test_protocol.py
+        env:
+          ATO_NATIVE_DECODER: /tmp/ato-native-decoder
+      - run: npm test
+      - run: python tools/package_release.py --source-only

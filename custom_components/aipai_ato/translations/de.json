@@ -1,0 +1,43 @@
+{
+  "title": "AiPai ATO",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Nachfüllanlage einrichten",
+        "menu_options": {
+          "cloud": "AiPai-Cloud ausschließlich lesen",
+          "entities": "Vorhandene HA-Entitäten anzeigen"
+        }
+      },
+      "cloud": {
+        "title": "ATO lesend über MQTT anbinden",
+        "description": "Herstellerbroker über WebSocket /mqtt. Nur readLog, keine Pumpen-, Uhr- oder Einstellbefehle. Zugangsdaten lokal in HA eintragen; keine parallele Bridge-Abfrage derselben ATO.",
+        "data": {
+          "name": "Name",
+          "serial": "Seriennummer",
+          "host": "MQTT-Host",
+          "port": "WebSocket-Port",
+          "username": "MQTT-Benutzername",
+          "password": "MQTT-Passwort"
+        }
+      },
+      "entities": {
+        "title": "Vorhandene Entitäten zuordnen",
+        "description": "Nur vorhandene Zustände anzeigen. Alle Zuordnungen dürfen leer bleiben.",
+        "data": {
+          "name": "Name",
+          "pump": "Gemeldeter Pumpenstatus (optional)",
+          "liquid": "Flüssigkeitssensor (optional)",
+          "temperature": "Temperatursensor (optional)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Keine aktuelle ATO-readLog-Antwort erhalten. Broker, Zugang und Seriennummer prüfen.",
+      "invalid_serial": "Eine numerische ASCII-Seriennummer eingeben."
+    },
+    "abort": {
+      "already_configured": "Diese Seriennummer ist bereits eingerichtet."
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "AiPai ATO ESP-Bridge Entwicklungsstand",
+  "version": "0.2.0",
+  "board": "esp32dev",
+  "device_transport_implemented": true,
+  "hardware_verified": false
+}

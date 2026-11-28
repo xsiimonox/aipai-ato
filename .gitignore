@@ -1,0 +1,15 @@
+esp-bridge/.pio/
+__pycache__/
+*.pyc
+dist/
+node_modules/
+.venv/
+.pytest_cache/
+.DS_Store
+.env
+.env.*
+secrets.*
+*.apk
+*.pcap
+*.pcapng
+START.md

@@ -1,0 +1,20 @@
+{
+  "domain": "aipai_ato",
+  "name": "AiPai ATO",
+  "version": "0.2.0",
+  "config_flow": true,
+  "integration_type": "device",
+  "iot_class": "cloud_polling",
+  "dependencies": [
+    "frontend",
+    "http"
+  ],
+  "requirements": [
+    "paho-mqtt==2.1.0"
+  ],
+  "codeowners": [
+    "@xsiimonox"
+  ],
+  "documentation": "https://github.com/xsiimonox/aipai-ato",
+  "issue_tracker": "https://github.com/xsiimonox/aipai-ato/issues"
+}
