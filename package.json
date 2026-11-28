@@ -1,6 +1,6 @@
 {
   "name": "aipai-ato-tests",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Lokale Browserprüfung ohne Aquarium-Zugriff",
   "devDependencies": {

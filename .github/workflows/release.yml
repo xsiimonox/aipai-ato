@@ -1,0 +1,48 @@
+name: Release AiPai ATO
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ato-release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: python -m pip install -r requirements-dev.txt platformio==6.1.19
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: python tools/validate_release.py
+      - run: python tools/validate_design.py
+      - run: pio run -d esp-bridge
+      - run: c++ -std=c++17 -I esp-bridge/src -I esp-bridge/.pio/libdeps/esp32dev/ArduinoJson/src tests/decode_native.cpp -o /tmp/ato-native-decoder
+      - run: python tests/test_protocol.py
+        env:
+          ATO_NATIVE_DECODER: /tmp/ato-native-decoder
+      - run: python tests/test_setup.py
+      - run: npm test
+      - run: python tools/package_release.py
+      - name: Read version
+        id: version
+        run: python -c 'import json,os; v=json.load(open("custom_components/aipai_ato/manifest.json"))["version"]; open(os.environ["GITHUB_OUTPUT"],"a").write("value="+v+"\n")'
+      - name: Publish HA and ESP packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "Release already exists; preserving it."
+          else
+            gh release create "v$VERSION" dist/*.zip dist/SHA256SUMS.json --target "$GITHUB_SHA" --latest --title "AiPai ATO $VERSION – Aquarium Design" --notes-file RELEASE_NOTES.md
+          fi

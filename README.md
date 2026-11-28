@@ -102,3 +102,7 @@ Noch offen: HA-Laufzeitprüfung, physischer ESP32, konkrete Modell-/Firmwarezuor
 - [MIT-Lizenz für den eigenen Projektcode](LICENSE)
 
 Unabhängiges Projekt, keine offizielle AiPai-Integration. Die Hersteller-App/APK, entschlüsselte Herstellerdateien, Geräteseriennummern, private Netzadressen, Zugänge und Rohdiagnosen werden nicht mitgeliefert. Die Quellpakete enthalten keine Drittanbieterbibliotheken oder vorgebauten Firmware-Binärdateien.
+
+## Aquarium Design 0.4.0
+
+Diese Version führt die gemeinsame Aquarium-Designsprache 0.2.0 in HA und ESP32-Bridge ein. Die vereinfachte Einrichtung, Neu-Konfiguration und Tagesdiagramme aus 0.3.0 bleiben erhalten. Nach dem HACS-Update Home Assistant neu starten und die Ansicht neu laden. Die eigenständige ESP-Ansicht benötigt separat Firmware 0.4.0; ein HA-Update flasht keinen ESP.

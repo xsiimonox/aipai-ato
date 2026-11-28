@@ -1,5 +1,12 @@
 # Änderungen AiPai ATO
 
+## 0.4.0 – 28. November 2026
+
+- Gemeinsame Aquarium-Designsprache 0.2.0 für Home Assistant und die separate ESP32-Bridge.
+- Türkiser Akzent, konsistente Karten und Bedienelemente; HA-/Browser-Hell-/Dunkelmodus.
+- Die Einrichtungskorrekturen, die lesende Anbindung und die Tagesdiagramme aus 0.3.0 bleiben erhalten. Keine neuen Geräteaktionen.
+
+
 ## 0.3.0 – 28. November 2026
 
 - Reinen HA-Sensoranzeigemodus aus der neuen Einrichtung entfernt. Neue Einträge verbinden eine ATO und werden erst nach einer echten Antwort angelegt.
