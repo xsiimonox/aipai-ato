@@ -2,7 +2,7 @@
 
 Home-Assistant-Integration mit Seitenleistenansicht und separate ESP32-Bridge mit Webinterface für AiPai-Nachfüllanlagen (Automatic Top Off).
 
-**Version 0.6.0 · experimentelle, ausschließlich lesende Vorabversion.** Der Python-MQTT-Client wurde an einem Gerät geprüft. HA-Core-Laufzeit und physischer ESP32 sind noch nicht geprüft. Die Originalelektronik bleibt unverändert; Pumpenaktionen sind gesperrt.
+**Version 0.6.1 · experimentelle, ausschließlich lesende Vorabversion.** Der Python-MQTT-Client wurde an einem Gerät geprüft. HA-Core-Laufzeit und physischer ESP32 sind noch nicht geprüft. Die Originalelektronik bleibt unverändert; Pumpenaktionen sind gesperrt.
 
 ## Funktionen und Grenzen
 

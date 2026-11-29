@@ -1,5 +1,5 @@
-# AiPai ATO 0.6.0
+# AiPai ATO 0.6.1
 
-Nach der LAN-Erkennung stehen die Optionen „Nur lokal erkennen“ und „MQTT-Messwerte verbinden“ zur Wahl. Bei einem bestehenden LAN-Eintrag öffnet „Neu konfigurieren“ dieselbe Auswahl. Home Assistant übernimmt die Seriennummer und speichert den Brokerzugang erst nach einer erfolgreichen Leseprobe.
+Home Assistant zeigt unter „Neu konfigurieren“ die Optionen „Nur lokal erkennen“, „MQTT-Messwerte verbinden“ und „Lokale Adresse ändern“ an. Auch die Untermenüs liefern ihre Beschriftungen direkt.
 
-Die Nachfüllanlagen-Ansicht zeigt den LAN-Status und die Verfügbarkeit der Messwerte getrennt. Temperatur und Nachfüllzähler kommen weiterhin vom AiPai-Broker. Einrichtung und Anzeige wurden mit Beispieldaten geprüft. Der ESP32-Build ist erfolgreich.
+Nach dem HACS-Update Home Assistant neu starten und den vorhandenen AiPai-ATO-Eintrag über „Neu konfigurieren“ öffnen.

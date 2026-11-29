@@ -83,8 +83,10 @@ class FlowTests(unittest.IsolatedAsyncioTestCase):
     async def test_start_offers_real_connections_only(self):
         result=await self.flow.async_step_user()
         self.assertEqual(result['step_id'],'lan_empty')
-        self.assertEqual(result['menu_options'],['local_host','cloud_options'])
-        self.assertNotIn('entities',result['menu_options'])
+        self.assertEqual(result['menu_options'], {
+            'local_host': 'Lokale IP direkt prüfen',
+            'cloud_options': 'Optional: bisherigen Cloud-Zugriff einrichten',
+        })
 
     async def test_lan_found_needs_no_credentials(self):
         self.flow._found={'1234567':dict(host='10.0.0.7',serial='1234567',model='W01')}
@@ -106,7 +108,21 @@ class FlowTests(unittest.IsolatedAsyncioTestCase):
         self.flow.context = {'source':'reconfigure'}
         self.flow.existing = entry
         menu = await self.flow.async_step_reconfigure()
-        self.assertIn('cloud_options', menu['menu_options'])
+        self.assertEqual(list(menu['menu_options'].items()), [
+            ('keep_local', 'Nur lokal erkennen'),
+            ('cloud_options', 'MQTT-Messwerte verbinden'),
+            ('choose_address', 'Lokale Adresse ändern'),
+        ])
+        address = await self.flow.async_step_choose_address()
+        self.assertEqual(address['menu_options'], {
+            'lan': 'Im LAN suchen',
+            'local_host': 'IP direkt prüfen',
+        })
+        access = await self.flow.async_step_cloud_options()
+        self.assertEqual(access['menu_options'], {
+            'import_file': 'Verbindungsdatei laden (einfachster Weg)',
+            'connect': 'Gerätezugang selbst eingeben',
+        })
         form = await self.flow.async_step_connect()
         self.assertNotIn('serial', {field.schema for field in form['data_schema'].schema})
         credentials = {'username':'fixture-user', 'password':'fixture-password'}

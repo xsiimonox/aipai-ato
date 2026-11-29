@@ -29,11 +29,7 @@
       },
       "lan_empty": {
         "title": "Keine W01 im HA-Netzwerk gefunden",
-        "description": "Die Suche erfolgt nur in den tatsächlich aktiven IPv4-Netzen von HA. In getrennten VLANs oder großen Netzen die bekannte Geräte-IP eingeben. Es werden keine Kontodaten angefordert.",
-        "menu_options": {
-          "local_host": "Lokale IP direkt prüfen",
-          "cloud_options": "Optional: bisherigen Cloud-Zugriff einrichten"
-        }
+        "description": "Die Suche erfolgt nur in den tatsächlich aktiven IPv4-Netzen von HA. In getrennten VLANs oder großen Netzen die bekannte Geräte-IP eingeben. Es werden keine Kontodaten angefordert."
       },
       "local_host": {
         "title": "ATO lokal identifizieren",
@@ -44,27 +40,14 @@
       },
       "cloud_options": {
         "title": "Optionaler Cloud-Zugriff",
-        "description": "Für MQTT-Messwerte brauchst du Internet und den Gerätezugang zum AiPai-Broker. Bei einer zuvor im LAN gewählten ATO wird die Seriennummer übernommen.",
-        "menu_options": {
-          "import_file": "Verbindungsdatei laden (einfachster Weg)",
-          "connect": "Seriennummer und Zugang selbst eingeben"
-        }
+        "description": "Für MQTT-Messwerte brauchst du Internet und den Gerätezugang zum AiPai-Broker. Bei einer zuvor im LAN gewählten ATO wird die Seriennummer übernommen."
       },
       "lan_options": {
         "title": "Was möchtest du auslesen?",
-        "description": "Die ATO wurde im LAN identifiziert. Für Temperatur, Modus und Nachfüllzähler kannst du jetzt den AiPai-Brokerzugang ergänzen. Die LAN-Prüfung bleibt dabei erhalten.",
-        "menu_options": {
-          "keep_local": "Nur lokal erkennen",
-          "cloud_options": "MQTT-Messwerte verbinden",
-          "choose_address": "Lokale Adresse ändern"
-        }
+        "description": "Die ATO wurde im LAN identifiziert. Für Temperatur, Modus und Nachfüllzähler kannst du jetzt den AiPai-Brokerzugang ergänzen. Die LAN-Prüfung bleibt dabei erhalten."
       },
       "choose_address": {
-        "title": "Lokale Adresse wählen",
-        "menu_options": {
-          "lan": "Im LAN suchen",
-          "local_host": "IP direkt prüfen"
-        }
+        "title": "Lokale Adresse wählen"
       },
       "keep_local": {
         "title": "Lokale Erkennung erneut prüfen"

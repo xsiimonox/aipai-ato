@@ -68,7 +68,13 @@ class AtoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             except (OSError, ValueError):
                 self._found = {}
         if not self._found:
-            return self.async_show_menu(step_id='lan_empty', menu_options=['local_host', 'cloud_options'])
+            return self.async_show_menu(
+                step_id='lan_empty',
+                menu_options={
+                    'local_host': 'Lokale IP direkt prüfen',
+                    'cloud_options': 'Optional: bisherigen Cloud-Zugriff einrichten',
+                },
+            )
         errors = {'serial': 'invalid_serial'} if user_input is not None else {}
         if user_input is not None and user_input.get('serial') in self._found:
             self._identity = self._found[user_input['serial']]
@@ -78,11 +84,23 @@ class AtoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         }))
 
     async def async_step_lan_options(self, user_input=None):
-        return self.async_show_menu(step_id='lan_options',
-                                    menu_options=['keep_local', 'cloud_options', 'choose_address'])
+        return self.async_show_menu(
+            step_id='lan_options',
+            menu_options={
+                'keep_local': 'Nur lokal erkennen',
+                'cloud_options': 'MQTT-Messwerte verbinden',
+                'choose_address': 'Lokale Adresse ändern',
+            },
+        )
 
     async def async_step_choose_address(self, user_input=None):
-        return self.async_show_menu(step_id='choose_address', menu_options=['lan', 'local_host'])
+        return self.async_show_menu(
+            step_id='choose_address',
+            menu_options={
+                'lan': 'Im LAN suchen',
+                'local_host': 'IP direkt prüfen',
+            },
+        )
 
     async def async_step_keep_local(self, user_input=None):
         entry = self._entry()
@@ -94,7 +112,13 @@ class AtoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return self.async_show_form(step_id='keep_local', errors={'base': 'cannot_connect_local'})
 
     async def async_step_cloud_options(self, user_input=None):
-        return self.async_show_menu(step_id='cloud_options', menu_options=['import_file', 'connect'])
+        return self.async_show_menu(
+            step_id='cloud_options',
+            menu_options={
+                'import_file': 'Verbindungsdatei laden (einfachster Weg)',
+                'connect': 'Gerätezugang selbst eingeben',
+            },
+        )
 
     async def async_step_local_host(self, user_input=None):
         errors = {}

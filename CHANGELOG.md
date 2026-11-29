@@ -1,5 +1,9 @@
 # Änderungen AiPai ATO
 
+## 0.6.1 – 30. November 2026
+
+- Home Assistant zeigt die Beschriftungen der ATO-Menüs auch dann an, wenn der Dialog keine Übersetzungen lädt. Das gilt auch für „Neu konfigurieren“ und die Auswahl des MQTT-Zugangs.
+
 ## 0.6.0 – 28. November 2026
 
 - MQTT-Messwertzugriff nach der LAN-Erkennung sowie für bestehende LAN-Einträge ergänzbar.
